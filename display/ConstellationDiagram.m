@@ -5,7 +5,7 @@ classdef ConstellationDiagram < handle
     end
 
     methods
-        function obj = ConstellationDiagram()
+        function obj = ConstellationDiagram(~)
             obj.I_all = [];
             obj.Q_all = [];
         end
@@ -21,6 +21,18 @@ classdef ConstellationDiagram < handle
             ylabel('Quadrature (Q)');
             title('Constellation Diagram');
             axis equal;
+            xlim([-2 2]);
+            ylim([-2 2]);
+        end
+
+        function testPlot(obj, n_samples, noise)
+            symbols = [1+1j, 1-1j, -1+1j, -1-1j];
+                        
+            for k = 1:n_samples
+                sample = symbols(randi(length(symbols)));
+                noisy_sample = sample + noise*(randn + 1j*randn);                
+                obj.plotSample(noisy_sample);
+            end
         end
     end
 end
