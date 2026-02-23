@@ -1,1 +1,0 @@
-% BPSK modem, child class of Modem
