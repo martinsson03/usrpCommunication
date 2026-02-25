@@ -6,7 +6,7 @@ usrp = getUSRP('TX');
 
 disp('Starting to send data...');
 
-bits = generator.generate();
+bits = getData();
 
 while not isempty(bits)
     symbols = symbolMapper(bits);
