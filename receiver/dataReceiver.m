@@ -12,7 +12,7 @@ classdef dataReceiver < handle
             startedReceivingPacket = false;
             % allocate memory
             receivedBits = zeros(10000);
-            cfg = config()
+            cfg = config();
         end
         
         % Function called to register received bits
@@ -31,7 +31,8 @@ classdef dataReceiver < handle
             obj.receivedBits = bitstream(index:end);
         end
 
-        % Function to find the preamble and return the index
+        % Function to find the preamble and return the index. Returns -1 if
+        % no preamble is found
         function index = findPreamble(obj, bitstream)
             windowSize = 32;
             for k = 1:size(bitstream)
