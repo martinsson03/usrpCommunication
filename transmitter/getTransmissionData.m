@@ -3,5 +3,7 @@
 function data = getTransmissionData()
     cfg = config();
     generatedBits = getBits(cfg.DATA.seed, cfg.DATA.length);
-    data = [cfg.DATA.preamble generatedBits];
+    preamble = de2bi(cfg.DATA.preamble.value, cfg.DATA.preamble.length, 'left-msb');
+
+    data = [preamble generatedBits];
 end
