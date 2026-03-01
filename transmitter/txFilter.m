@@ -1,5 +1,5 @@
 function filtered_symboles = txFilter(symboles)
-    filtered_symboles = symboles; 
+
     rolloff = 0.25; %alpha
     span = 10; %filter len per symbol
     sps = 4; %samples per symbol
