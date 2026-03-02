@@ -1,3 +1,12 @@
 function recovered_samples = timingRecovery(samples)
-    recovered_samples = samples;
+    cfg = config();
+    symbolSync = comm.SymbolSynchronizer( ...
+        SamplesPerSymbol=cfg.USRP.samplesPerSymbol, ...
+        NormalizedLoopBandwidth=0.01, ...
+        DampingFactor=1.0, ...
+        TimingErrorDetector='Gardner (non-data-aided)');
+
+    [symbols, ~] = symbolSync(samples);
+
+    recovered_samples = symbols;
 end
