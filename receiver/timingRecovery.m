@@ -13,6 +13,5 @@ function recovered_samples = timingRecovery(samples)
             'DampingFactor', 1.0, ...
             'TimingErrorDetector', 'Gardner (non-data-aided)');
     end
-
     recovered_samples = symbolSync(samples);
 end

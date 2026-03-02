@@ -1,39 +1,36 @@
 classdef dataReceiver < handle
     properties
-        % If we are in the middle of receiving a packet (seen the preamble)
-        startedReceivingPacket;
+        % Indicates the latest index which has been seen. Zero if preamble
+        % as not been seen.
+        preambleIndex;
+        % Index in receivedBits which has been added.
+        receivedBitsIndex;
         receivedBits;
-        % receivedBitsLength indicates how many bits are added to the
-        % receivedBits
-        receivedBitsLength;
         cfg;
     end
 
     methods
         % Constructor
         function obj = dataReceiver()
-            obj.startedReceivingPacket = false;
+            obj.preambleIndex = 0;
+            obj.receivedBitsIndex = 0;
             obj.cfg = config();
-            % Pre allocate array for efficiency
+            % Pre allocate with zeros
             obj.receivedBits = zeros(1, obj.cfg.DATA.length);
-            obj.receivedBitsLength = 0;
         end
         
         % Function called to register received bits
         function register(obj, bitstream)
             % If we are currently receiving a packet
-            if obj.startedReceivingPacket
-                obj.addBits(bitstream);
-                return
+            for k = 1:length(bitstream)
+                preambleReceived = obj.preambleIndex == obj.cfg.DATA.preamble.length;
+                % Find index of preamble
+                if preambleReceived
+
+                else
+                    
+                end
             end
-            % Find index of preamble
-            index = findPreamble(obj, bitstream);
-            if index == -1
-                return;
-            end
-            fprintf("Started receiving packet.\n");
-            obj.startedReceivingPacket = true;
-            obj.addBits(bitstream(index:end));
         end
 
         function addBits(obj, bitstream)

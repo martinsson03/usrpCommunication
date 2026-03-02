@@ -1,4 +1,10 @@
 function cfg = config()
+    % DATA settings
+    cfg.DATA.seed = 0x12345;
+    cfg.DATA.length = 1000;
+    cfg.DATA.preamble.value = 0x12345678;
+    cfg.DATA.preamble.length = 32;
+    
     % USRP configuration
     cfg.USRP.centerFrequency = 2.45e9;    
     cfg.USRP.transportationDataType = 'int8';
