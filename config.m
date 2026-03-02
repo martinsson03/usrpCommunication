@@ -2,6 +2,7 @@ function cfg = config()
     % USRP configuration
     cfg.USRP.centerFrequency = 2.45e9;    
     cfg.USRP.transportationDataType = 'int8';
+    cfg.USRP.samplesPerSymbol = 4;
     
     % TX config
     cfg.USRP.tx.clockSource = 'Internal';
@@ -15,4 +16,5 @@ function cfg = config()
     cfg.USRP.rx.decimationFactor = 128;
     cfg.USRP.rx.samplesPerFrame = 600;
 
+    cfg.USRP.rx.sampleRate = cfg.USRP.rx.masterClockRate / cfg.USRP.rx.decimationFactor;
 end
