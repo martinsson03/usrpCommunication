@@ -1,3 +1,13 @@
 function recovered_samples = carrierRecovery(samples)
-    recovered_samples = samples;
+    persistent carrierSync
+
+    if isempty(carrierSync)
+        carrierSync = comm.CarrierSynchronizer( ...
+            'Modulation', 'QPSK', ...
+            'SamplesPerSymbol', 1, ...
+            'DampingFactor', 1, ...
+            'NormalizedLoopBandwidth', 0.01);
+    end
+
+    recovered_samples = carrierSync(samples);
 end
