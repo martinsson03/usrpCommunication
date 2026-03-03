@@ -19,7 +19,8 @@ classdef dataReceiver < handle
             % Pre allocate with zeros
             obj.receivedBits = zeros(1, obj.cfg.DATA.length);
             % Make preamble to binary row vector
-            obj.preambleBits = de2bi(cfg.DATA.preamble.value, 'left-msb');
+            obj.preambleBits = de2bi(obj.cfg.DATA.preamble.value, ...
+                obj.cfg.DATA.preamble.length, 'left-msb');
         end
         
         % Function called to register received bits
@@ -31,10 +32,9 @@ classdef dataReceiver < handle
                 currentBit = bitstream(k);
                 if preambleReceived
                     % If preamble received, add the remaining bits
-                    addBit(currentBit);
-                    return
+                    obj.addBit(currentBit);
                 else
-                    checkAndMovePreamble(currentBit);
+                    obj.checkAndMovePreamble(currentBit);
                 end
             end
         end
@@ -42,12 +42,13 @@ classdef dataReceiver < handle
         % Sets a bit in received bits. Before called, make sure that the
         % preamble has been sent.
         function addBit(obj, bit)
-            obj.receivedBits(obj.receivedBitsIndex) = bit;
             obj.receivedBitsIndex = obj.receivedBitsIndex + 1;
+            obj.receivedBits(obj.receivedBitsIndex) = bit;
             
             % Validate packet if full
-            if isFull()
-                validatePacket()
+            if obj.isFull()
+                obj.validatePacket()
+                obj.resetPacket();
             end
         end
 
@@ -77,7 +78,7 @@ classdef dataReceiver < handle
         end
 
         function validatePacket(obj)
-            if obj.receivedBitsLength ~= obj.cfg.DATA.length
+            if obj.receivedBitsIndex ~= obj.cfg.DATA.length
                 error("Tried to validate backet which is not full.\n");
             end
             amountOfWrongBits = 0;
@@ -94,9 +95,6 @@ classdef dataReceiver < handle
                 end
            end
            fprintf("Received packet with BER %f\n", amountOfWrongBits / length(correctBits))
-           fprintf("Resetting packet...\n");
-           resetPacket();
-
         end
 
         function resetPacket(obj)
