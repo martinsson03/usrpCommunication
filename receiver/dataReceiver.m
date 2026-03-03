@@ -3,6 +3,7 @@ classdef dataReceiver < handle
         % Indicates the latest index which has been seen. Zero if preamble
         % as not been seen.
         preambleIndex;
+        preambleBits;
         % Index in receivedBits which has been added.
         receivedBitsIndex;
         receivedBits;
@@ -17,6 +18,8 @@ classdef dataReceiver < handle
             obj.cfg = config();
             % Pre allocate with zeros
             obj.receivedBits = zeros(1, obj.cfg.DATA.length);
+            % Make preamble to binary row vector
+            obj.preambleBits = de2bi(cfg.DATA.preamble.value, 'left-msb');
         end
         
         % Function called to register received bits
@@ -25,45 +28,52 @@ classdef dataReceiver < handle
             for k = 1:length(bitstream)
                 preambleReceived = obj.preambleIndex == obj.cfg.DATA.preamble.length;
                 % Find index of preamble
+                currentBit = bitstream(k);
                 if preambleReceived
-
+                    % If preamble received, add the remaining bits
+                    addBit(currentBit);
+                    return
                 else
-                    
+                    checkAndMovePreamble(currentBit);
                 end
             end
         end
-
-        function addBits(obj, bitstream)
-            remainingSpace = obj.cfg.DATA.length - obj.receivedBitsLength;
-            bitsToCopy = min(remainingSpace, length(bitstream));
-
-            obj.receivedBits( ...
-                obj.receivedBitsLength + 1 : ...
-                obj.receivedBitsLength + bitsToCopy) = ...
-                bitstream(1:bitsToCopy);
-
-            obj.receivedBitsLength = obj.receivedBitsLength + bitsToCopy;
-            if obj.receivedBitsLength == obj.cfg.DATA.length
-                fprintf("Received complete packet. Validating...\n");
-                obj.validatePacket();
-                obj.resetPacket();
+        
+        % Sets a bit in received bits. Before called, make sure that the
+        % preamble has been sent.
+        function addBit(obj, bit)
+            obj.receivedBits(obj.receivedBitsIndex) = bit;
+            obj.receivedBitsIndex = obj.receivedBitsIndex + 1;
+            
+            % Validate packet if full
+            if isFull()
+                validatePacket()
             end
         end
 
-        % Function to find the preamble and return the index. Returns -1 if
-        % no preamble is found
-        function index = findPreamble(obj, bitstream)
-            windowSize = obj.cfg.DATA.preamble.length;
-            % Get preamble and convert it to a row vector
-            preamble = de2bi(obj.cfg.DATA.preamble.value, obj.cfg.DATA.preamble.length, 'left-msb');
-            for k = 1:length(bitstream) - windowSize + 1
-                currentWindow = bitstream(k : k + windowSize - 1);
-                if isequal(currentWindow, preamble)
-                    index = k + windowSize;
-                    return;
-                end
+        function checkAndMovePreamble(obj, bit)
+            % +1 because we start at 0 and end at cfg.DATA.preamble.length
+            indexToCheck = obj.preambleIndex + 1;
+            bitToMatch = obj.preambleBits(indexToCheck);
+
+            if bitToMatch == bit
+                % If next bit in preamble is detected, move preambleIndex
+                obj.preambleIndex = obj.preambleIndex + 1;
+            else
+                % Reset preambleIndex if not preamble
+                obj.preambleIndex = 0;
             end
-            index = -1;
+        end
+
+        function isFull = isFull(obj)
+            if obj.receivedBitsIndex == obj.cfg.DATA.length
+                isFull = true;
+            elseif obj.receivedBitsIndex > obj.cfg.DATA.length
+                % Buffer overflow, something is wrong
+                error("Packet has overflown.");
+            else
+                isFull = false;
+            end
         end
 
         function validatePacket(obj)
@@ -84,14 +94,16 @@ classdef dataReceiver < handle
                 end
            end
            fprintf("Received packet with BER %f\n", amountOfWrongBits / length(correctBits))
+           fprintf("Resetting packet...\n");
+           resetPacket();
 
         end
 
         function resetPacket(obj)
-            obj.startedReceivingPacket = false;
-            obj.cfg = config();
             obj.receivedBits = zeros(1, obj.cfg.DATA.length);
-            obj.receivedBitsLength = 0;
+            obj.receivedBitsIndex = 0;
+
+            obj.preambleIndex = 0;
         end
     end
 end
