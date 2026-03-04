@@ -1,16 +1,12 @@
-function [outputArg1,outputArg2] = transmitterGui(inputArg1,inputArg2)
-%TRANSMITTERGUI Summary of this function goes here
-%   Detailed explanation goes here
-arguments (Input)
-    inputArg1
-    inputArg2
-end
+function transmitterGui
+    fig = figure('Position',[100 100 400 500]);
+    txtField = uicontrol('Style','edit',...       % 'edit' = input
+                         'Position',[50 450 275 30],...
+                         'String','Enter text to transmit');
 
-arguments (Output)
-    outputArg1
-    outputArg2
-end
-
-outputArg1 = inputArg1;
-outputArg2 = inputArg2;
+    % Skapa knapp som läser texten
+    uicontrol('Style','pushbutton',...
+              'String','Läs text',...
+              'Position',[137.5 400 100 40],...
+              'Callback',@(src,event) disp(txt2bits(txtField.String)));
 end
