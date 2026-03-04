@@ -1,4 +1,4 @@
-function filtered_symboles = txFilter(symboles)
+function filtered_symbols = txFilter(symboles)
     TX_config = config_filter();
     rolloff = TX_config.rolloff; % alpha
     span = TX_config.span; % filter len per symbol
