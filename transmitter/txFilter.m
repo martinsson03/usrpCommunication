@@ -1,11 +1,10 @@
 function filtered_symboles = txFilter(symboles)
-
-    rolloff = 0.25; %alpha
-    span = 10; %filter len per symbol
-    sps = 4; %samples per symbol
-    rrcFilter = rcosdesign(rolloff, span, sps, 'sqrt'); %making filter
+    TX_config = config_filter();
+    rolloff = TX_config.rolloff; % alpha
+    span = TX_config.span; % filter len per symbol
+    sps = TX_config.sps; % samples per symbol
+    rrcFilter = rcosdesign(rolloff, span, sps, 'sqrt'); % Creating filter
     upsampled = upsample(symboles, sps); %upsampling(adding zeros)
-
 
     filtered_symboles = filter(rrcFilter, 1, upsampled); %applying filter
 

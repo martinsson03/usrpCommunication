@@ -1,8 +1,8 @@
 function filtered_symbols = rxFilter(received_signal)
-
-    rolloff = 0.25; % MUST be same as in TX
-    span = 10; % MUST be same as in TX
-    sps = 4; % MUST be same as in TX
+    RX_config = config_filter(); % Get RX config
+    rolloff = RX_config.rolloff; % alpha
+    span = RX_config.span; % filter len per symbol
+    sps = RX_config.sps; % samples per symbol
 
     rrcFilter = rcosdesign(rolloff, span, sps, 'sqrt'); %making filter
 
