@@ -5,8 +5,8 @@ function filtered_symbols = txFilter(symboles)
     sps = TX_config.sps; % samples per symbol
     rrcFilter = rcosdesign(rolloff, span, sps, 'sqrt'); % Creating filter
 
-    filtered_symboles = filter(rrcFilter, 1, symboles); %applying filter
+    filtered_symbols = filter(rrcFilter, 1, symboles); %applying filter
 
     delay = span / 2; % compensating for the delay caused by the filter
-    filtered_symboles = filtered_symboles(delay+1:end);
+    filtered_symbols = filtered_symbols(delay+1:end);
 end
