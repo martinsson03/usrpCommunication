@@ -1,5 +1,5 @@
 cfg = config();
-usrp = getUSRP();
+usrp = getUSRP('RX');
 
 K = 2000;
 buffer = complex(zeros(K,1));
