@@ -24,3 +24,4 @@ function cfg = config()
 
     cfg.USRP.rx.sampleRate = cfg.USRP.rx.masterClockRate / cfg.USRP.rx.decimationFactor;
 end
+

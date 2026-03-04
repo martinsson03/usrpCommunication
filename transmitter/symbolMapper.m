@@ -1,11 +1,19 @@
-% Function which maps bits to symbols. Will receive a bitstream with length
+ % Function which maps bits to symbols. Will receive a bitstream with length
 % divisible by 2.
 function symbols = symbolMapper(bits)
+
+bits=bits(:);
+
     % Check if bitstream is divisible by two
     if mod(length(bits), 2) == 1
         warning("Cannot map a bitstream not divisible by two.")
         symbols = 0;
         return
     end
-    symbols = 0;
+    M=4;
+    symbols=pskmod(bits,M,0,'gray',InputType='bit');
+    % rxSig = awgn(symbols,20);
+    scatterplot(symbols);
+
 end
+
