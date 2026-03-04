@@ -23,11 +23,8 @@ function cfg = config()
     cfg.USRP.rx.samplesPerFrame = 600;
 
     cfg.USRP.rx.sampleRate = cfg.USRP.rx.masterClockRate / cfg.USRP.rx.decimationFactor;
-end
 
-function cfg_filter = config_filter() % Config values for TX and RX filter
-    cfg_filter.rolloff = 0.25;
-    cfg_filter.span = 10; 
-    cfg_filter.sps = 4; 
+    cfg.FILTER.rolloff = 0.25; 
+    cfg.FILTER.span = 10;
 end
 
