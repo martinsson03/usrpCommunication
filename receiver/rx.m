@@ -17,7 +17,7 @@ while true
     if len > 0
         % Flow for processing samples
         samples = gainControl(samples);
-        samples = rxFilter(samples);
+        samples = rxFilter(samples); % Filter with MF.
         samples = timingRecovery(samples);
         samples = carrierRecovery(samples);
         bits = symbolDecision(samples);
