@@ -38,14 +38,14 @@ plotConstellation(rxFilteredSymbols);
 fprintf("Samples after rx filter: %i\n", length(rxFilteredSymbols));
 title('After RX filtering');
 
-Time recovery
+% Time recovery
 rxTimeRecovered = timingRecovery(rxFilteredSymbols);
 subplot(3, 3, 5);
 plotConstellation(rxTimeRecovered);
 fprintf("Samples after time recovery: %i\n", length(rxTimeRecovered));
 title('After timing recovery');
 
-Carrier recovery samples
+% Carrier recovery samples
 rxCarrierRecovered = carrierRecovery(rxTimeRecovered);
 subplot(3, 3, 5);
 plotConstellation(rxCarrierRecovered);
@@ -54,7 +54,11 @@ title('After carrier recovery');
 
 % Demodulate and register bits
 bits = symbolDecision(rxCarrierRecovered);
-dataReceiver().register(bits);
+fprintf("Samples after symbol decision: %i\n", length(bits));
+
+receiver = dataReceiver();
+receiver.register(bits);
+
 
 % Helper Function
 function plotConstellation(sig)

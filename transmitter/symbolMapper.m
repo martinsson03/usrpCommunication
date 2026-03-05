@@ -12,7 +12,7 @@ bits=bits(:);
     end
     M=4;
     symbols=pskmod(bits,M,pi/4,'gray',InputType='bit');
-    disp(symbols)
+    % disp(symbols)
     % rxSig = awgn(symbols,20);
     % scatterplot(symbols);
 

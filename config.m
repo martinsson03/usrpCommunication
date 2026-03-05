@@ -4,6 +4,7 @@ function cfg = config()
     cfg.DATA.length = 1000;
     cfg.DATA.preamble.value = 0x12345678;
     cfg.DATA.preamble.length = 32;
+    cfg.DATA.padding = 50;
     
     % USRP configuration
     cfg.USRP.centerFrequency = 2.45e9;    
