@@ -16,5 +16,7 @@ bits=bits(:);
     % rxSig = awgn(symbols,20);
     % scatterplot(symbols);
 
+    %scatterplot(symbols);
+
 end
 
