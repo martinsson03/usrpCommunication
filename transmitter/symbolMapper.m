@@ -6,12 +6,12 @@ bits=bits(:);
 
     % Check if bitstream is divisible by two
     if mod(length(bits), 2) == 1
-        warning("Cannot map a bitstream not divisible by two.")
+        error("Cannot map a bitstream not divisible by two.")
         symbols = 0;
         return
     end
     M=4;
-    symbols=pskmod(bits,M,0,'gray',InputType='bit');
+    symbols=pskmod(bits,M,pi/4,'gray',InputType='bit');
     % rxSig = awgn(symbols,20);
     scatterplot(symbols);
 
