@@ -13,7 +13,7 @@ bits=bits(:);
     M=4;
     symbols=pskmod(bits,M,pi/4,'gray',InputType='bit');
     % rxSig = awgn(symbols,20);
-    scatterplot(symbols);
+    %scatterplot(symbols);
 
 end
 

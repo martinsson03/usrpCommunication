@@ -11,6 +11,8 @@ txSymbols = symbolMapper(data);
 subplot(3, 3, 1);
 
 plotConstellation(txSymbols);
+xlim([-1 1])
+ylim([-1 1])
 fprintf("Samples after symbol mapper: %i\n", length(txSymbols));
 title('After sybol mapping');
 
