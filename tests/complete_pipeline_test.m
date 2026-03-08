@@ -38,36 +38,33 @@ if noise
     txFilteredSymbols = awgn(txFilteredSymbols,sigma_2); % Add AWGN with variance sigma_2 to symbols
 end
 
-% Plot amplitudes
-stem(abs(txFilteredSymbols));
-
 %title('After tx filtering')
  
 %%% Samples received %%%
 % Gain control
 rxGainControlled = gainControl(txFilteredSymbols);
 subplot(3, 3, 3);
-scatterplot(rxGainControlled);
+plotConstellation(rxGainControlled);
 fprintf("Samples after gain control: %i\n", length(rxGainControlled));
 title('After gain control');
 
 % RX filter
 rx_sampled = rxFilter(txFilteredSymbols);
 subplot(3, 3, 4);
-plotConstellation(rxFilteredSymbols);
-fprintf("Samples after rx filter: %i\n", length(rxFilteredSymbols));
+plotConstellation(rx_sampled);
+fprintf("Samples after rx filter: %i\n", length(rx_sampled));
 title('After RX filtering and sampling');
 
 % Time recovery
-rxTimeRecovered = timingRecovery(rxFilteredSymbols);
+rxTimeRecovered = rx_sampled;%timingRecovery(rxFilteredSymbols);
 subplot(3, 3, 5);
 plotConstellation(rxTimeRecovered);
 fprintf("Samples after time recovery: %i\n", length(rxTimeRecovered));
 title('After timing recovery');
 
 % Carrier recovery samples
-rxCarrierRecovered = carrierRecovery(rxTimeRecovered);
-subplot(3, 3, 5);
+rxCarrierRecovered = rxTimeRecovered;% carrierRecovery(rxTimeRecovered);
+subplot(3, 3, 6);
 plotConstellation(rxCarrierRecovered);
 fprintf("Samples after carrier recovery: %i\n", length(rxCarrierRecovered));
 title('After carrier recovery');
