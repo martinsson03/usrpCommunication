@@ -1,7 +1,7 @@
 cfg = config();
 
 sps = cfg.USRP.samplesPerSymbol;
-
+span = cfg.FILTER.span;
 figure;
 
 % Get data
@@ -31,11 +31,11 @@ title('After tx RCC');
 % Set noise parameter (0 or 1)
 noise = 1;
 
-% Set noise variance
-sigma_2 = 20;
+% Set snr
+snr = 30;
 
 if noise 
-    txFilteredSymbols = awgn(txFilteredSymbols,sigma_2); % Add AWGN with variance sigma_2 to symbols
+    txFilteredSymbols = awgn(txFilteredSymbols,sigma_2, 'measured'); % Add AWGN with variance sigma_2 to symbols
 end
 
 %title('After tx filtering')
@@ -49,14 +49,18 @@ fprintf("Samples after gain control: %i\n", length(rxGainControlled));
 title('After gain control');
 
 % RX filter
-rx_sampled = rxFilter(txFilteredSymbols);
+filtered_symbols = rxFilter(txFilteredSymbols);
+
+% Downsampling
+rx_sampled = filtered_symbols(sps*span+1:span*sps+1:end);
+
 subplot(3, 3, 4);
 plotConstellation(rx_sampled);
 fprintf("Samples after rx filter: %i\n", length(rx_sampled));
 title('After RX filtering and sampling');
 
 % Time recovery
-rxTimeRecovered = rx_sampled;%timingRecovery(rxFilteredSymbols);
+rxTimeRecovered = rx_sampled;%timingRecovery(rx_sampled);
 subplot(3, 3, 5);
 plotConstellation(rxTimeRecovered);
 fprintf("Samples after time recovery: %i\n", length(rxTimeRecovered));
@@ -68,6 +72,15 @@ subplot(3, 3, 6);
 plotConstellation(rxCarrierRecovered);
 fprintf("Samples after carrier recovery: %i\n", length(rxCarrierRecovered));
 title('After carrier recovery');
+
+% Plot eye diagrams in separate figures
+figure
+eyediagram(real(filtered_symbols),2*sps)
+title('Eye diagram - I channel')
+
+figure
+eyediagram(imag(filtered_symbols),2*sps)
+title('Eye diagram - Q channel')
 
 % Demodulate and register bits
 bits = symbolDecision(rx_sampled)
