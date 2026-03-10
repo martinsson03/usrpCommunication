@@ -1,26 +1,22 @@
-cfg=config();
-tx=getUSRP('TX');
+usrp = getUSRP('TX');
 
+t = (0:999)';                  % 1000 sample
+tx_samples = sin(2*pi*t/10);   % sinus med 10 samples/ period
 
-fs= 250*10^3 ;
-N=4096;                                     
-n=(0:N-1).';
-t=n/fs;                                        
-A=0.6;
+%använder 100MHz och gain=15. Då får vi ca 8 db ut som dämpas med 10 db.
+%-2db till -5 dm i oscilloskopet. 
+%oscilloskop intällningar
+%  y axeln - +-[178]        - 100 mv/div
+% x axeln 10 mikro sekunder - 2 mikro/div
+ 
+% tx_samples = sign(sin(2*pi*t/10)); % Fyrkantsvåg
+% tx_samples = ones(1000, 1); konstant dc
 
-f0=10e3;   %RF blir Fc+ f0 KHz
-x= A* exp(1j*2*pi*f0*t);                   
+tx_samples = int16(tx_samples * (2^15 - 1)); % int 16
 
-x = x / max(1, max(abs(x)));
-x_f = 0.8 * x;
-scale=127;
-xi = int8(round(scale * real(x_f))); 
-xq = int8(round(scale * imag(x_f)));
-x  = complex(xi, xq);
+disp('Skickar sinuston...');
 
-for k = 1:5000
-    underrun = tx(x); 
+for i = 1:120000
+    step(usrp, tx_samples);
 end
-
-release(tx);
-disp('Sändning klar.');
+release(usrp)
