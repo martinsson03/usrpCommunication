@@ -7,8 +7,8 @@ function cfg = config()
     cfg.DATA.padding = 50;
     
     % USRP configuration
-    cfg.USRP.centerFrequency = 2.45e9;    
-    cfg.USRP.transportationDataType = 'int8';
+    cfg.USRP.centerFrequency = 70e6;    
+    cfg.USRP.transportationDataType = 'int16';
     cfg.USRP.samplesPerSymbol = 4;
     
     % TX config
