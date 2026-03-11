@@ -19,12 +19,13 @@ ylim([-1 1])
 fprintf("Samples after symbol mapper: %i\n", length(txSymbols));
 title('After symbol mapping');
 
-% Filter on RX side
+% Filter on TX side
 txFilteredSymbols = txFilter(txSymbols);
 subplot(3, 3, 2);
 plotConstellation(txFilteredSymbols);
 fprintf("Samples after tx filter: %i\n", length(txFilteredSymbols));
 title('After tx RCC');
+
 
 % Here is the "channel"
 
@@ -32,11 +33,23 @@ title('After tx RCC');
 noise = 1;
 
 % Set snr
-snr = 30;
+snr = 20;
 
 if noise 
-    txFilteredSymbols = awgn(txFilteredSymbols,sigma_2, 'measured'); % Add AWGN with variance sigma_2 to symbols
+    txFilteredSymbols = awgn(txFilteredSymbols,snr, 'measured'); % Add AWGN with variance sigma_2 to symbols
 end
+
+% Simulate phase offset
+enable_phase_offset = 1;
+
+if enable_phase_offset
+    txFilteredSymbols = phase_offset(txFilteredSymbols);
+end
+
+% Simulate frequency offset
+enable_frequency_offset = 0;
+txFilteredSymbols = frequency_offset(txFilteredSymbols);
+
 
 %title('After tx filtering')
  
