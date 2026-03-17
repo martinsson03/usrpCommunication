@@ -27,5 +27,11 @@ function cfg = config()
 
     cfg.FILTER.rolloff = 0.25; 
     cfg.FILTER.span = 10;
+
+    % Simulation settings
+    cfg.SIMULATION.timeingOffset = 0;
+    cfg.SIMULATION.frequencyOffset = 0;
+    cfg.SIMULATION.phaseOffset = 0;
+    cfg.SIMULATION.snr = 20;
 end
 
