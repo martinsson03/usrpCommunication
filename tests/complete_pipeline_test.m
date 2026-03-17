@@ -62,56 +62,49 @@ fprintf("Samples after gain control: %i\n", length(rxGainControlled));
 title('After gain control');
 
 % RX filter
-filtered_symbols = rxFilter(txFilteredSymbols);
-
-% Downsampling
-rx_sampled = filtered_symbols(sps*span+1:span*sps+1:end);
-
+filteredSymbols = rxFilter(rxGainControlled);
 subplot(3, 3, 4);
-plotConstellation(rx_sampled);
-fprintf("Samples after rx filter: %i\n", length(rx_sampled));
-title('After RX filtering and sampling');
+plotConstellation(filteredSymbols);
+fprintf("Samples after rx filter: %i\n", length(filteredSymbols));
+title('After RX filtering');
+
+delay = cfg.FILTER.span * cfg.USRP.samplesPerSymbol / 2;   % filter group delay in samples
+filteredSymbols = filteredSymbols(delay+1:end-delay);
+
+% Downsample from sps to 2 samples per symbol for Gardner TED
+samples_2sps = filteredSymbols(1 : sps/2 : end);
 
 % Time recovery
-rxTimeRecovered = rx_sampled;%timingRecovery(rx_sampled);
+rxTimeRecovered = timingRecovery(samples_2sps);
 subplot(3, 3, 5);
 plotConstellation(rxTimeRecovered);
 fprintf("Samples after time recovery: %i\n", length(rxTimeRecovered));
 title('After timing recovery');
 
+
 % Carrier recovery samples
-rxCarrierRecovered = rxTimeRecovered;% carrierRecovery(rxTimeRecovered);
+rxCarrierRecovered = carrierRecovery(rxTimeRecovered);
 subplot(3, 3, 6);
 plotConstellation(rxCarrierRecovered);
-fprintf("Samples after carrier recovery: %i\n", length(rxCarrierRecovered));
+fprintf("Samples after carrier and phase recovery: %i\n", length(rxCarrierRecovered));
 title('After carrier recovery');
 
-% Plot eye diagrams in separate figures
-figure
-eyediagram(real(filtered_symbols),2*sps)
-title('Eye diagram - I channel')
 
-figure
-eyediagram(imag(filtered_symbols),2*sps)
-title('Eye diagram - Q channel')
+plotEyeDiagrams = 0;
+if plotEyeDiagrams  
+    % Plot eye diagrams in separate figures
+    figure
+    eyediagram(real(filteredSymbols),2*sps)
+    title('Eye diagram - I channel')
 
-% Demodulate and register bits
-bits = symbolDecision(rx_sampled)
-dataReceiver().register(bits);
-disp(length(bits))
-
-total = 0;
-correct = 0;
-
-for i=1:length(data)
-    if bits(i) == data(i)
-        correct=correct+1;
-    end
-
-    total=total+1;
+    figure
+    eyediagram(imag(filteredSymbols),2*sps)
+    title('Eye diagram - Q channel')
 end
-
-fprintf("Correct bits/Total bits: %f\n", correct/total)
+% Demodulate and register bits
+bits = symbolDecision(rxTimeRecovered);
+dataReceiver().register(bits);
+fprintf("Received %i bits.\n", length(bits));
 
 % Helper Function
 function plotConstellation(sig)
