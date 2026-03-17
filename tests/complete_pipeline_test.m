@@ -26,37 +26,17 @@ plotConstellation(txFilteredSymbols);
 fprintf("Samples after tx filter: %i\n", length(txFilteredSymbols));
 title('After tx RCC');
 
+% Simulate channel
+simulatedSamples = channel(txFilteredSymbols);
+subplot(3, 3, 3);
+plotConstellation(simulatedSamples);
+fprintf("Samples after channel simulation: %i\n", length(simulatedSamples));
+title("After channel simulation");
 
-% Here is the "channel"
-
-% Set noise parameter (0 or 1)
-noise = 1;
-
-% Set snr
-snr = 20;
-
-if noise 
-    txFilteredSymbols = awgn(txFilteredSymbols,snr, 'measured'); % Add AWGN with variance sigma_2 to symbols
-end
-
-% Simulate phase offset
-enable_phase_offset = 1;
-
-if enable_phase_offset
-    txFilteredSymbols = phase_offset(txFilteredSymbols);
-end
-
-% Simulate frequency offset
-enable_frequency_offset = 0;
-txFilteredSymbols = frequency_offset(txFilteredSymbols);
-
-
-%title('After tx filtering')
- 
 %%% Samples received %%%
 % Gain control
-rxGainControlled = gainControl(txFilteredSymbols);
-subplot(3, 3, 3);
+rxGainControlled = gainControl(simulatedSamples);
+subplot(3, 3, 4);
 plotConstellation(rxGainControlled);
 fprintf("Samples after gain control: %i\n", length(rxGainControlled));
 title('After gain control');
@@ -67,21 +47,21 @@ filtered_symbols = rxFilter(txFilteredSymbols);
 % Downsampling
 rx_sampled = filtered_symbols(sps*span+1:span*sps+1:end);
 
-subplot(3, 3, 4);
+subplot(3, 3, 5);
 plotConstellation(rx_sampled);
 fprintf("Samples after rx filter: %i\n", length(rx_sampled));
 title('After RX filtering and sampling');
 
 % Time recovery
 rxTimeRecovered = rx_sampled;%timingRecovery(rx_sampled);
-subplot(3, 3, 5);
+subplot(3, 3, 6);
 plotConstellation(rxTimeRecovered);
 fprintf("Samples after time recovery: %i\n", length(rxTimeRecovered));
 title('After timing recovery');
 
 % Carrier recovery samples
 rxCarrierRecovered = rxTimeRecovered;% carrierRecovery(rxTimeRecovered);
-subplot(3, 3, 6);
+subplot(3, 3, 7);
 plotConstellation(rxCarrierRecovered);
 fprintf("Samples after carrier recovery: %i\n", length(rxCarrierRecovered));
 title('After carrier recovery');
@@ -96,7 +76,7 @@ eyediagram(imag(filtered_symbols),2*sps)
 title('Eye diagram - Q channel')
 
 % Demodulate and register bits
-bits = symbolDecision(rx_sampled)
+bits = symbolDecision(rx_sampled);
 dataReceiver().register(bits);
 disp(length(bits))
 
