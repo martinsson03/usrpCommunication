@@ -42,7 +42,7 @@ fprintf("Samples after gain control: %i\n", length(rxGainControlled));
 title('After gain control');
 
 % RX filter
-filtered_symbols = rxFilter(txFilteredSymbols);
+filtered_symbols = rxFilter(rxGainControlled);
 
 % Downsampling
 rx_sampled = filtered_symbols(sps*span+1:span*sps+1:end);
