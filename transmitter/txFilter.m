@@ -4,8 +4,7 @@ function filtered_symbols = txFilter(symbols)
     span = cfg.FILTER.span; % filter len per symbol
     sps = cfg.USRP.samplesPerSymbol; % samples per symbol
     rrcFilter = rcosdesign(rolloff, span, sps, 'sqrt'); % Creating filter
-    filtered_symbols = [];
-    for i = 1:length(symbols)
-        filtered_symbols=[filtered_symbols symbols(i)*rrcFilter];
-    end
+    
+    upsampled_symbols = upsample(symbols, sps);
+    filtered_symbols = conv(upsampled_symbols, rrcFilter, "same");
 end

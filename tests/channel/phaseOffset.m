@@ -1,6 +1,5 @@
 function samples = phaseOffset(samples)
     cfg = config();
-    cfg.SIMULATION.phaseOffset;
-    theta = pi/32;
+    theta = cfg.SIMULATION.phaseOffset;
     samples = samples .* exp(1j*theta);
 end
