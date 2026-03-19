@@ -1,3 +1,4 @@
+clear all;
 cfg = config();
 
 sps = cfg.USRP.samplesPerSymbol;
@@ -48,32 +49,17 @@ plotConstellation(filteredSymbols);
 fprintf("Samples after rx filter: %i\n", length(filteredSymbols));
 title('After RX filtering');
 
-delay = cfg.FILTER.span * cfg.USRP.samplesPerSymbol / 2;   % filter group delay in samples
-filteredSymbols = filteredSymbols(delay+1:end-delay);
-
-% Downsample from sps to 2 samples per symbol for Gardner TED
-samples_2sps = filteredSymbols(1 : sps/2 : end);
-filtered_symbols = rxFilter(rxGainControlled);
-
-% Downsampling
-rx_sampled = filtered_symbols(sps*span+1:span*sps+1:end);
-
-subplot(3, 3, 5);
-plotConstellation(rx_sampled);
-fprintf("Samples after rx filter: %i\n", length(rx_sampled));
-title('After RX filtering and sampling');
-
 % Time recovery
-rxTimeRecovered = rx_sampled;%timingRecovery(rx_sampled);
-subplot(3, 3, 6);
+rxTimeRecovered = timingRecovery(filteredSymbols);
+subplot(3, 3, 5);
 plotConstellation(rxTimeRecovered);
 fprintf("Samples after time recovery: %i\n", length(rxTimeRecovered));
 title('After timing recovery');
 
 
 % Carrier recovery samples
-rxCarrierRecovered = rxTimeRecovered;% carrierRecovery(rxTimeRecovered);
-subplot(3, 3, 7);
+rxCarrierRecovered = carrierRecovery(rxTimeRecovered);
+subplot(3, 3, 6);
 plotConstellation(rxCarrierRecovered);
 fprintf("Samples after carrier and phase recovery: %i\n", length(rxCarrierRecovered));
 title('After carrier recovery');
@@ -82,19 +68,30 @@ title('After carrier recovery');
 plotEyeDiagrams = 0;
 if plotEyeDiagrams  
     % Plot eye diagrams in separate figures
-    figure
+    figure;
     eyediagram(real(filteredSymbols),2*sps)
     title('Eye diagram - I channel')
 
-    figure
+    figure;
     eyediagram(imag(filteredSymbols),2*sps)
     title('Eye diagram - Q channel')
 end
+
 % Demodulate and register bits
-bits = symbolDecision(rxTimeRecovered);
-bits = symbolDecision(rx_sampled);
-dataReceiver().register(bits);
+bits = symbolDecision(rxCarrierRecovered);
+receiver = dataReceiver();
+receiver.register(bits);
 fprintf("Received %i bits.\n", length(bits));
+
+N = min(length(data), length(bits));
+error_bits = 0;
+for i = 1:N
+    if data(i) ~= bits(i)
+        error_bits = error_bits + 1;
+    end
+end
+BER = error_bits / N;
+fprintf("BER: %f\n", BER);
 
 % Helper Function
 function plotConstellation(sig)
