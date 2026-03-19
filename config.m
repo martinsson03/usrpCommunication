@@ -9,7 +9,7 @@ function cfg = config()
     % USRP configuration
     cfg.USRP.centerFrequency = 70e6;    
     cfg.USRP.transportationDataType = 'int16';
-    cfg.USRP.samplesPerSymbol = 4;
+    cfg.USRP.samplesPerSymbol = 12;
     
     % TX config
     cfg.USRP.tx.clockSource = 'Internal';
@@ -31,7 +31,7 @@ function cfg = config()
     % Simulation settings
     cfg.SIMULATION.timeingOffset = 0;
     cfg.SIMULATION.frequencyOffset = 0;
-    cfg.SIMULATION.phaseOffset = 0;
+    cfg.SIMULATION.phaseOffset = 0.5;
     cfg.SIMULATION.snr = 20;
 end
 

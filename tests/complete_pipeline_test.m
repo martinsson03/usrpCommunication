@@ -50,15 +50,14 @@ fprintf("Samples after rx filter: %i\n", length(filteredSymbols));
 title('After RX filtering');
 
 % Time recovery
-rxTimeRecovered = timingRecovery(filteredSymbols);
+rxTimeRecovered = filteredSymbols(1+span:end-span);%timingRecovery(filteredSymbols);
 subplot(3, 3, 5);
 plotConstellation(rxTimeRecovered);
 fprintf("Samples after time recovery: %i\n", length(rxTimeRecovered));
 title('After timing recovery');
 
-
 % Carrier recovery samples
-rxCarrierRecovered = carrierRecovery(rxTimeRecovered);
+rxCarrierRecovered = carrierRecovery(rxTimeRecovered');
 subplot(3, 3, 6);
 plotConstellation(rxCarrierRecovered);
 fprintf("Samples after carrier and phase recovery: %i\n", length(rxCarrierRecovered));
@@ -76,7 +75,7 @@ if plotEyeDiagrams
 end
 
 % Demodulate and register bits
-bits = symbolDecision(rxCarrierRecovered);
+bits = symbolDecision(rxTimeRecovered);
 receiver = dataReceiver();
 receiver.register(bits);
 fprintf("Received %i bits.\n", length(bits));
