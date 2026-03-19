@@ -68,11 +68,9 @@ title('After carrier recovery');
 plotEyeDiagrams = 0;
 if plotEyeDiagrams  
     % Plot eye diagrams in separate figures
-    figure;
     eyediagram(real(filteredSymbols),2*sps)
     title('Eye diagram - I channel')
 
-    figure;
     eyediagram(imag(filteredSymbols),2*sps)
     title('Eye diagram - Q channel')
 end
