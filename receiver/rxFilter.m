@@ -5,10 +5,6 @@ function filtered_symbols = rxFilter(received_signal)
 
     sps = cfg.USRP.samplesPerSymbol; % samples per symbol
 
-    rrcFilter = fliplr(rcosdesign(rolloff, span, sps, 'sqrt')); % Reverse filter to make matched filter
-    filtered_symbols = filter(rrcFilter, 1, received_signal); % Applying matched filter
-   
-    % delay = span / 2; % compensating for the delay caused by the filter
-    % filtern = filtered(delay+1:end);
-    % filtered_symbols = filtern;
+    rrcFilter = rcosdesign(rolloff, span, sps, 'sqrt');
+    filtered_symbols = conv(rrcFilter, received_signal, "full"); % Applying matched filter
 end
