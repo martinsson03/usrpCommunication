@@ -50,7 +50,10 @@ fprintf("Samples after rx filter: %i\n", length(filteredSymbols));
 title('After RX filtering');
 
 % Time recovery
-rxTimeRecovered = filteredSymbols(1+span:end-span);%timingRecovery(filteredSymbols);
+delay = sps*span;
+% downsample
+filteredSymbols = filteredSymbols(delay+1:end);%timingRecovery(filteredSymbols);
+rxTimeRecovered = filteredSymbols(1:sps:end);
 subplot(3, 3, 5);
 plotConstellation(rxTimeRecovered);
 fprintf("Samples after time recovery: %i\n", length(rxTimeRecovered));
@@ -67,28 +70,38 @@ title('After carrier recovery');
 plotEyeDiagrams = 0;
 if plotEyeDiagrams  
     % Plot eye diagrams in separate figures
-    eyediagram(real(filteredSymbols),2*sps)
+    eyediagram(real(filteredSymbols),sps)
     title('Eye diagram - I channel')
 
-    eyediagram(imag(filteredSymbols),2*sps)
+    eyediagram(imag(filteredSymbols),sps)
     title('Eye diagram - Q channel')
 end
 
 % Demodulate and register bits
-bits = symbolDecision(rxTimeRecovered);
+[bits, constellation] = symbolDecision(rxTimeRecovered);
+
 receiver = dataReceiver();
 receiver.register(bits);
 fprintf("Received %i bits.\n", length(bits));
 
+% Compute BER
 N = min(length(data), length(bits));
-error_bits = 0;
-for i = 1:N
-    if data(i) ~= bits(i)
-        error_bits = error_bits + 1;
-    end
-end
-BER = error_bits / N;
+error_bits = sum(data' ~= bits); 
+BER =  error_bits / N;
+
 fprintf("BER: %f\n", BER);
+% Compute EVM: 
+EVM = sqrt(sum(abs(rxTimeRecovered - constellation).^2) / sum(abs(constellation).^2) )*100;
+fprintf("EVM: %f\n", EVM);
+
+figure
+scatterplot(rxTimeRecovered)
+title('AWGN channel')
+txt = sprintf('BER = %.2e\nEVM = %.2f%%', BER, EVM);
+xlims = xlim;
+ylims = ylim;
+text(xlims(1)+0.3*(xlims(2)-xlims(1)), ylims(2)-0.1*(ylims(2)-ylims(1)), txt, ...
+     'FontSize',12,'Color','w','FontWeight','bold');
 
 % Helper Function
 function plotConstellation(sig)
