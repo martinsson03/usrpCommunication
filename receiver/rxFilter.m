@@ -6,5 +6,5 @@ function filtered_symbols = rxFilter(received_signal)
     sps = cfg.USRP.samplesPerSymbol; % samples per symbol
 
     rrcFilter = rcosdesign(rolloff, span, sps, 'sqrt');
-    filtered_symbols = upfirdn(received_signal, rrcFilter, 1, sps); % Applying matched filter
+    filtered_symbols = filter(rrcFilter, 1, received_signal); % Applying matched filter
 end
