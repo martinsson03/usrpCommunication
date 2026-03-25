@@ -1,10 +1,11 @@
 function cfg = config()
     % DATA settings
     cfg.DATA.seed = 0x12345;
-    cfg.DATA.length = 100;
-    cfg.DATA.preamble.value = 0x12345678;
-    cfg.DATA.preamble.length = 32;
+    cfg.DATA.length = 10000;
+    cfg.DATA.preamble.value = 0xff;
+    cfg.DATA.preamble.length = 8;
     cfg.DATA.padding = 50;
+    cfg.DATA.correlationThreshold = 1;
     
     % USRP configuration
     cfg.USRP.centerFrequency = 100e6;    
