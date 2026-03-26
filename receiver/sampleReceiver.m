@@ -9,8 +9,7 @@ classdef sampleReceiver < handle
     methods
         function obj = sampleReceiver()
             obj.cfg = config();
-            % *2 because 4 sps and 2 bits per symbol
-            obj.dataSamplesLength = obj.cfg.DATA.length * 2;
+            obj.dataSamplesLength = obj.cfg.DATA.length / 2;
             obj.historicalBER = [];
             obj.preambleSamples = getPreambleSamples();
         end
@@ -22,9 +21,10 @@ classdef sampleReceiver < handle
             end
             
             [corr, lags] = xcorr(samples, obj.preambleSamples);
-
+            
+            corr = corr / max(corr);
             [~, idx] = max(abs(corr));
-            lag = lags(idx);
+            lag = lags(idx) + 1;
 
             figure;
             plot(lags, corr);
@@ -43,10 +43,9 @@ classdef sampleReceiver < handle
                 return
             end
             
-            startIndex = lag + length(obj.preambleSamples) + 1;
+            startIndex = lag + length(obj.preambleSamples);
             endIndex = startIndex + obj.dataSamplesLength - 1;
             obj.processSamples(samples(startIndex:endIndex));
-
         end
 
 
