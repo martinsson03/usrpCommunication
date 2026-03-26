@@ -1,7 +1,6 @@
 classdef sampleReceiver < handle
     properties
         cfg;
-        sampleBuffer;
         preambleSamples;
         dataSamplesLength;
         historicalBER;
@@ -10,81 +9,56 @@ classdef sampleReceiver < handle
     methods
         function obj = sampleReceiver()
             obj.cfg = config();
-            obj.sampleBuffer = [];
             obj.dataSamplesLength = obj.cfg.DATA.length / 2;
             obj.historicalBER = [];
             obj.preambleSamples = symbolMapper(getPreambleBits);
         end
         
-
         function receive(obj, samples)
-            obj.sampleBuffer = [obj.sampleBuffer samples];
-            % Return if the preamble samples cant fit
-            if length(obj.sampleBuffer) < length(obj.preambleSamples) + obj.dataSamplesLength
+            if length(samples) < obj.dataSamplesLength + length(obj.preambleSamples)
+                warning("Passing to small chunks to sampleReceiver to detect packet.");
                 return
             end
             
+            [corr, lags] = xcorr(samples, obj.preambleSamples);
 
-            while length(obj.sampleBuffer) > length(obj.preambleSamples)
-                 % Calculate correlation
-                [corr, lags] = xcorr(obj.sampleBuffer, obj.preambleSamples);
-                index = find(corr > obj.cfg.DATA.correlationThreshold, 1, 'first');
-                fprintf("Max corr %d\n", max(lags))
-                % Clear buffer if no index is found
-                if isempty(index)
-                    obj.sampleBuffer = [];
-                end
-                % +1 because the lag is 0 indexed
-                startIndex = round(lags(index) + 1) + obj.cfg.DATA.preamble.length;
-                endIndex = startIndex + obj.dataSamplesLength;
+            [~, idx] = max(abs(corr));
+            lag = lags(idx);
 
-                if endIndex > length(obj.sampleBuffer)
-                    obj.sampleBuffer = obj.sampleBuffer(startIndex:end);
-                    continue;
-                end
-                if startIndex < 0
-                    obj.sampleBuffer = obj.sampleBuffer(endIndex + 1:end);
-                    continue;
-                end
-                obj.processSamples(obj.sampleBuffer(startIndex:endIndex));
+            figure;
+            plot(lags, corr);
+            xlabel('Lag');
+            ylabel('Correlation');
+            title('Cross-correlation vs Lag');
+            grid on;
 
-                % Move buffer forward
-                obj.sampleBuffer = obj.sampleBuffer(endIndex + 1:end);
+            % Continue if corr less than theshold
+            if abs(corr(idx)) < obj.cfg.DATA.correlationThreshold
+                return
+            end
 
+            if lag < 1 || lag > length(samples) - (obj.dataSamplesLength + length(obj.preambleSamples))
+                fprintf("Sample outside buffer...\n");
+                return
             end
             
-            % Trim the buffer if too long
-            if length(obj.sampleBuffer) > length(obj.preambleSamples) + obj.dataSamplesLength
-                obj.sampleBuffer = obj.sampleBuffer(length(obj.sampleBuffer) - ...
-                    length(obj.preambleSamples) + obj.dataSamplesLength:end);
-            end
+            startIndex = lag + 1;
+            endIndex = startIndex + obj.dataSamplesLength - 1;
+            obj.processSamples(samples(startIndex:endIndex));
 
         end
 
+
         function processSamples(obj, samples)
-            bits = symbolMapper(samples);
+            fprintf("Number of samples: %i", length(samples))
+            bits = symbolDecision(samples);
             if length(bits) ~= obj.cfg.DATA.length
                 warning("Bits not matching in length...");
             end
             % Calculate ber
-            incorrect_bits = sum(bits ~= getBits());
+            incorrect_bits = sum(bits ~= getBits(obj.cfg.DATA.seed, obj.cfg.DATA.length));
             BER = incorrect_bits / length(bits);
-            obj.historicalBER(end+1) = BER;
-            plot(obj.historicalBER);
-
-            % Create plot if empty
-            if isempty(obj.berPlotHandle)
-                figure;
-                obj.berPlotHandle = plot(obj.historicalBER);
-                xlabel("Iteration");
-                ylabel("BER");
-                title("Bit Error Rate");
-            else
-            % Update existing plot
-            set(obj.berPlotHandle, 'YData', obj.historicalBER, ...
-                'XData', 1:length(obj.historicalBER));
-            drawnow;
-            end
+            fprintf("Achieved BER: %f\n", BER);
         end
     end
 end
