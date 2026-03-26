@@ -22,12 +22,11 @@ classdef sampleReceiver < handle
             
             [corr, lags] = xcorr(samples, obj.preambleSamples);
             
-            corr = corr / max(corr);
             [~, idx] = max(abs(corr));
             lag = lags(idx) + 1;
 
             figure;
-            plot(lags, corr);
+            plot(lags, abs(corr));
             xlabel('Lag');
             ylabel('Correlation');
             title('Cross-correlation vs Lag');
