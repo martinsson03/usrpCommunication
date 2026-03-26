@@ -9,9 +9,10 @@ classdef sampleReceiver < handle
     methods
         function obj = sampleReceiver()
             obj.cfg = config();
-            obj.dataSamplesLength = obj.cfg.DATA.length / 2;
+            % *2 because 4 sps and 2 bits per symbol
+            obj.dataSamplesLength = obj.cfg.DATA.length * 2;
             obj.historicalBER = [];
-            obj.preambleSamples = symbolMapper(getPreambleBits);
+            obj.preambleSamples = getPreambleSamples();
         end
         
         function receive(obj, samples)
@@ -37,12 +38,12 @@ classdef sampleReceiver < handle
                 return
             end
 
-            if lag < 1 || lag > length(samples) - (obj.dataSamplesLength + length(obj.preambleSamples))
+            if lag < 0 || lag > length(samples) - (obj.dataSamplesLength + length(obj.preambleSamples))
                 fprintf("Sample outside buffer...\n");
                 return
             end
             
-            startIndex = lag + 1;
+            startIndex = lag + length(obj.preambleSamples) + 1;
             endIndex = startIndex + obj.dataSamplesLength - 1;
             obj.processSamples(samples(startIndex:endIndex));
 
@@ -50,13 +51,16 @@ classdef sampleReceiver < handle
 
 
         function processSamples(obj, samples)
-            fprintf("Number of samples: %i", length(samples))
+            fprintf("Number of samples: %i\n", length(samples))
+
             bits = symbolDecision(samples);
             if length(bits) ~= obj.cfg.DATA.length
                 warning("Bits not matching in length...");
             end
             % Calculate ber
-            incorrect_bits = sum(bits ~= getBits(obj.cfg.DATA.seed, obj.cfg.DATA.length));
+            expectedBits = getBits(obj.cfg.DATA.seed, obj.cfg.DATA.length);
+            fprintf("Lenght of bits: %i\nLength of received bits: %i\n", length(expectedBits), length(bits));
+            incorrect_bits = sum(bits(:) ~= expectedBits(:));
             BER = incorrect_bits / length(bits);
             fprintf("Achieved BER: %f\n", BER);
         end
