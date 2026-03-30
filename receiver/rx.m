@@ -10,11 +10,16 @@ clear;
 cfg = config();
 sps = cfg.USRP.samplesPerSymbol;
 span = cfg.FILTER.span;
+delay = sps*span;
+
+preamble = getPreambleBits();
+
+preamble_symbols = symbolMapper(preamble); 
+preamble_samples = txFilter(preamble_symbols);
 
 % Init receiver and usrp
-receiver = dataReceiver();
-serial = "31D68FF";
-usrp = findsdru();  % RX mode set here;
+serial = "31D68FF"; % Serial number of rx USRP
+usrp = findsdru();  
 for i = 1:length(usrp)
     if strcmp(usrp(i).SerialNum, serial)
         disp("found radio");
@@ -23,12 +28,12 @@ for i = 1:length(usrp)
     end
 end
 r = getUSRP("RX", usrp)
-disp('Waiting for external PPS alignment...');
-pause(1);  % allow the device to detect PPS
-% 
-% disp('Starting continuous reception. Press Ctrl+C to stop.');
-% 
-cfg = config();
+
+if cfg.USRP.rx.clockSource == "External"
+    disp('Waiting for external clocksource alignment...');
+    pause(1);
+end
+
 [samples, len, overflow] = r();
 if overflow
     warning('Overflow occurred!');
@@ -38,20 +43,25 @@ end
 if len > 0
         disp("Data received")
         % Flow for processing samples
-        figure
-        stem(samples)
-        title('received pulse')
+        % Get timing offset and extract information symbols
+        offset = timeRecovery(samples, preamble_samples);
+        % Get end of data frame
+        endIdx = offset+cfg.USRP.rx.totalDataLength-1;
+        % Extract the relevant samples for processing
+        samples = samples(offset:endIdx);
         samples = rxFilter(samples); % Filter with MF.
         
-        delay=span*sps;
         disp(len);
-        samples = samples(delay+1:sps:end);
-        %figure
-        %scatterplot(samples)
-        %figure
-        %stem(samples);
-        %samples = timingRecovery(samples);
-        %samples = carrierRecovery(samples);
+        samples = samples(delay+1:sps:end-delay);
+
+     
+        figure
+        scatterplot(samples);
+        title('Constellation of received signal');
+        
+        % Fix phase offset
+        
+
         bits = symbolDecision(samples);
         fprintf("Received bits %f\n", length(bits));
         load('bits.mat');

@@ -1,17 +1,26 @@
-function recovered_samples = timingRecovery(samples)
-    persistent cfg;
-    persistent symbolSync
+function timing_offset = timingRecovery(symbols, preamble_symbols)
+   
+    % Here is the old timing recovery code (Gardner)
+    % persistent cfg;
+    % persistent symbolSync
+    % 
+    % if isempty(cfg)
+    %     cfg = config();
+    % end
+    % 
+    % if isempty(symbolSync)
+    %     symbolSync = comm.SymbolSynchronizer( ...
+    %         'SamplesPerSymbol', cfg.USRP.samplesPerSymbol, ...
+    %         'NormalizedLoopBandwidth', 0.01, ...
+    %         'DampingFactor', 1.0, ...
+    %         'TimingErrorDetector', 'Gardner (non-data-aided)');
+    % end
+    % recovered_samples = symbolSync(samples');
 
-    if isempty(cfg)
-        cfg = config();
-    end
+    % Preamble sync starts here
+    [r, lags] = xcorr(symbols, preamble_symbols);
+    [~, idx] = max(r);
+    lag = lags(idx);
 
-    if isempty(symbolSync)
-        symbolSync = comm.SymbolSynchronizer( ...
-            'SamplesPerSymbol', cfg.USRP.samplesPerSymbol, ...
-            'NormalizedLoopBandwidth', 0.01, ...
-            'DampingFactor', 1.0, ...
-            'TimingErrorDetector', 'Gardner (non-data-aided)');
-    end
-    recovered_samples = symbolSync(samples');
+    timing_offset = lag+1;
 end

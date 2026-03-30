@@ -27,6 +27,11 @@ plotConstellation(txFilteredSymbols);
 fprintf("Samples after tx filter: %i\n", length(txFilteredSymbols));
 title('After tx RCC');
 
+% Add zeros before and after data
+addon1 = zeros(100, 1);
+addon2 = zeros(300, 1);
+txFilteredSymbols = [addon1; txFilteredSymbols; addon2];
+
 % Simulate channel
 simulatedSamples = channel(txFilteredSymbols);
 subplot(3, 3, 3);
@@ -42,8 +47,19 @@ plotConstellation(rxGainControlled);
 fprintf("Samples after gain control: %i\n", length(rxGainControlled));
 title('After gain control');
 
+% Find STO %
+% Get preamble
+preamble = getPreambleBits();
+preamble_symbols = symbolMapper(preamble);
+preamble_filtered = txFilter(preamble_symbols);
+
+% Calculate offset
+offset = timingRecovery(rxGainControlled, preamble_filtered);
+endIdx = offset+cfg.USRP.rx.totalDataLength-1;
+extracted_symbols = rxGainControlled(offset:endIdx);
+
 % RX filter
-filteredSymbols = rxFilter(rxGainControlled);
+filteredSymbols = rxFilter(extracted_symbols);
 subplot(3, 3, 4);
 plotConstellation(filteredSymbols);
 fprintf("Samples after rx filter: %i\n", length(filteredSymbols));
@@ -52,19 +68,23 @@ title('After RX filtering');
 % Time recovery
 delay = sps*span;
 % downsample
-filteredSymbols = filteredSymbols(delay+1:end);%timingRecovery(filteredSymbols);
+filteredSymbols = filteredSymbols(delay+1:end-delay);%timingRecovery(filteredSymbols);
 rxTimeRecovered = filteredSymbols(1:sps:end);
+preamble_recovered = rxTimeRecovered(1:14);
+phase_offset = phaseRecovery(preamble_recovered, preamble_symbols);
+correctedSignal = rxTimeRecovered * exp(-1j * (phase_offset));
+
 subplot(3, 3, 5);
 plotConstellation(rxTimeRecovered);
 fprintf("Samples after time recovery: %i\n", length(rxTimeRecovered));
 title('After timing recovery');
 
 % Carrier recovery samples
-rxCarrierRecovered = carrierRecovery(rxTimeRecovered');
-subplot(3, 3, 6);
-plotConstellation(rxCarrierRecovered);
-fprintf("Samples after carrier and phase recovery: %i\n", length(rxCarrierRecovered));
-title('After carrier recovery');
+% rxCarrierRecovered = carrierRecovery(rxTimeRecovered');
+% subplot(3, 3, 6);
+% plotConstellation(rxCarrierRecovered);
+% fprintf("Samples after carrier and phase recovery: %i\n", length(rxCarrierRecovered));
+% title('After carrier recovery');
 
 
 plotEyeDiagrams = 0;
@@ -78,7 +98,7 @@ if plotEyeDiagrams
 end
 
 % Demodulate and register bits
-[bits, constellation] = symbolDecision(rxTimeRecovered);
+[bits, constellation] = symbolDecision(correctedSignal);
 
 receiver = dataReceiver();
 receiver.register(bits);
@@ -91,12 +111,16 @@ BER =  error_bits / N;
 
 fprintf("BER: %f\n", BER);
 % Compute EVM: 
-EVM = sqrt(sum(abs(rxTimeRecovered - constellation).^2) / sum(abs(constellation).^2) )*100;
+diff = sqrt(sum(abs(correctedSignal - constellation).^2)); 
+EVM = diff / sum(abs(constellation).^2)*100;
 fprintf("EVM: %f\n", EVM);
 
 figure
 scatterplot(rxTimeRecovered)
-title('AWGN channel')
+title('AWGN channel original')
+figure
+scatterplot(correctedSignal)
+title('AWGN channel corrected')
 txt = sprintf('BER = %.2e\nEVM = %.2f%%', BER, EVM);
 xlims = xlim;
 ylims = ylim;

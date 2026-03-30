@@ -3,9 +3,10 @@
 function data = getTransmissionData()
     cfg = config();
     generatedBits = getBits(cfg.DATA.seed, cfg.DATA.length);
-    preamble = de2bi(cfg.DATA.preamble.value, cfg.DATA.preamble.length, 'left-msb');
+    preamble = getPreambleBits();
     
-    padding = repmat(0, 1, cfg.DATA.padding);
+    %padding = repmat(0, 1, cfg.DATA.padding);
 
-    data = [padding preamble generatedBits padding];
+    %data = [padding preamble generatedBits padding];
+    data = [preamble generatedBits];
 end
