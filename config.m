@@ -19,13 +19,13 @@ function cfg = config()
     cfg.USRP.tx.clockSource = 'External';
     cfg.USRP.tx.PPSSource = 'Internal';
     cfg.USRP.tx.interpolationFactor = 32;
-    cfg.USRP.tx.gain = 44; 
+    cfg.USRP.tx.gain = 45; 
     cfg.USRP.tx.masterClockRate = 32e6;
 
     % RX config
     cfg.USRP.rx.clockSource = 'External';
     cfg.USRP.rx.PPSSource = 'Internal';
-    cfg.USRP.rx.gain = 35;
+    cfg.USRP.rx.gain = 34;
     cfg.USRP.rx.masterClockRate = 32e6;
     cfg.USRP.rx.decimationFactor = 32;
     cfg.USRP.rx.samplesPerFrame = 10000;

@@ -27,11 +27,15 @@ for i = 1:length(usrp)
         break;
     end
 end
-r = getUSRP("RX", usrp)
+r = getUSRP("RX", usrp);
 
 if cfg.USRP.rx.clockSource == "External"
     disp('Waiting for external clocksource alignment...');
-    pause(1);
+    while(referenceLockedStatus(r) ~= 1)
+        if referenceLockedStatus(r) == 1
+            break
+        end
+    end
 end
 
 [samples, len, overflow] = r();
@@ -44,7 +48,7 @@ if len > 0
         disp("Data received")
         % Flow for processing samples
         % Get timing offset and extract information symbols
-        offset = timeRecovery(samples, preamble_samples);
+        offset = timingRecovery(samples, preamble_samples);
         % Get end of data frame
         endIdx = offset+cfg.USRP.rx.totalDataLength-1;
         % Extract the relevant samples for processing
@@ -54,6 +58,8 @@ if len > 0
         disp(len);
         % Downsample and remove delay
         samples = samples(delay+1:sps:end-delay);
+        % Normalize samples to have magnitude 1. 
+        samples = samples/(mean(abs(samples)));
 
         % Fix phase offset
         preamble_recovered = samples(1:14);
@@ -64,7 +70,6 @@ if len > 0
         scatterplot(correctedSignal);
         title('Constellation of received signal');
         
-
         [bits, constellation] = symbolDecision(correctedSignal);
         fprintf("Received bits %f\n", length(bits));
         load('bits.mat');

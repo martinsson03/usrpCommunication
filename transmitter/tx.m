@@ -11,18 +11,22 @@ cfg = config();
 serial = "3431426"; % Serial number for tx USRP
 usrp_list = findsdru();
 
-% for i = 1:length(usrp_list)
-%     if usrp_list(i).SerialNum == serial
-%         tx_obj = usrp_list(i); 
-%         break;
-%     end
-% end
-% 
-% txObj = getUSRP("TX", tx_obj); % Get sdrutransmitter object
+for i = 1:length(usrp_list)
+    if usrp_list(i).SerialNum == serial
+        tx_obj = usrp_list(i); 
+        break;
+    end
+end
+
+txObj = getUSRP("TX", tx_obj); % Get sdrutransmitter object
 
 if cfg.USRP.tx.clockSource == "External"
     disp('Waiting for external clocksource alignment...');
-    pause(1);  % allow the device to detect external clocksource
+    while(referenceLockedStatus(txObj) ~= 1)
+        if referenceLockedStatus(txObj) == 1
+            break
+        end
+    end
 end
 
 % 
@@ -33,12 +37,10 @@ save('bits.mat', 'bitsToSend')
 
 % Construct frame 
 
-symbols = symbolMapper(frame); 
+symbols = symbolMapper(bitsToSend); 
 txSignal = txFilter(symbols);
-
 % Add normalization here!
 
-title('transmitted pulse')
 disp(length(txSignal))
 
 underrun = uint32(0);
