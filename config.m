@@ -19,7 +19,7 @@ function cfg = config()
     cfg.USRP.tx.clockSource = 'Internal';
     cfg.USRP.tx.PPSSource = 'Internal';
     cfg.USRP.tx.interpolationFactor = 4;
-    cfg.USRP.tx.gain = 48; 
+    cfg.USRP.tx.gain = 55; 
     cfg.USRP.tx.masterClockRate = 32e6;
 
     % RX config
@@ -34,10 +34,14 @@ function cfg = config()
     cfg.USRP.rx.preambleLength = cfg.DATA.preamble.length/log2(cfg.DATA.M)*cfg.USRP.samplesPerSymbol + cfg.USRP.samplesPerSymbol*cfg.FILTER.span;
     cfg.USRP.rx.sampleRate = cfg.USRP.rx.masterClockRate / cfg.USRP.rx.decimationFactor;
 
+    % OFDM settings
+    N = 32; % Subcarriers
+    CP = 8;
     % Simulation settings
     cfg.SIMULATION.timeingOffset = 0;
     cfg.SIMULATION.frequencyOffset = 0;
     cfg.SIMULATION.phaseOffset = pi/12;
     cfg.SIMULATION.snr = 15;
+
 end
 
