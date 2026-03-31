@@ -19,8 +19,6 @@ function cfg = config()
     cfg.USRP.tx.clockSource = 'External';
     cfg.USRP.tx.PPSSource = 'Internal';
     cfg.USRP.tx.interpolationFactor = 32;
-    
-
     cfg.USRP.tx.gain = 44; 
     cfg.USRP.tx.masterClockRate = 32e6;
 
@@ -31,6 +29,7 @@ function cfg = config()
     cfg.USRP.rx.masterClockRate = 32e6;
     cfg.USRP.rx.decimationFactor = 32;
     cfg.USRP.rx.samplesPerFrame = 10000;
+    % Other
     cfg.USRP.rx.totalDataLength = (cfg.DATA.length+cfg.DATA.preamble.length)/log2(cfg.DATA.M) * cfg.USRP.samplesPerSymbol + cfg.USRP.samplesPerSymbol*cfg.FILTER.span;
     cfg.USRP.rx.preambleLength = cfg.DATA.preamble.length/log2(cfg.DATA.M)*cfg.USRP.samplesPerSymbol + cfg.USRP.samplesPerSymbol*cfg.FILTER.span;
     cfg.USRP.rx.sampleRate = cfg.USRP.rx.masterClockRate / cfg.USRP.rx.decimationFactor;

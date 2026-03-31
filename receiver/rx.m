@@ -52,21 +52,26 @@ if len > 0
         samples = rxFilter(samples); % Filter with MF.
         
         disp(len);
+        % Downsample and remove delay
         samples = samples(delay+1:sps:end-delay);
 
+        % Fix phase offset
+        preamble_recovered = samples(1:14);
+        phase_offset = phaseRecovery(preamble_recovered, preamble_symbols);
+        correctedSignal = samples * exp(-1j * (phase_offset));
      
         figure
-        scatterplot(samples);
+        scatterplot(correctedSignal);
         title('Constellation of received signal');
         
-        % Fix phase offset
-        
 
-        bits = symbolDecision(samples);
+        [bits, constellation] = symbolDecision(correctedSignal);
         fprintf("Received bits %f\n", length(bits));
         load('bits.mat');
         c = sum(bitsToSend' ~= bits);
         fprintf("BER: %f\n", c/length(bits))
+        EVM = sqrt(sum(abs(correctedSignal - constellation).^2)) / sum(abs(constellation).^2)*100;
+        fprintf("EVM: %f\n", EVM);
         %receiver.register(bits);
         release(r)
 else

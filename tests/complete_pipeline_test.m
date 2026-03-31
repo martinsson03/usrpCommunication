@@ -111,8 +111,7 @@ BER =  error_bits / N;
 
 fprintf("BER: %f\n", BER);
 % Compute EVM: 
-diff = sqrt(sum(abs(correctedSignal - constellation).^2)); 
-EVM = diff / sum(abs(constellation).^2)*100;
+EVM = sqrt(sum(abs(correctedSignal - constellation).^2)) / sum(abs(constellation).^2)*100;
 fprintf("EVM: %f\n", EVM);
 
 figure
