@@ -5,7 +5,6 @@
 %     name: B205i
 %     product: B205mini
 %     type: b200
-
 clear;
 cfg = config();
 serial = "3431426"; % Serial number for tx USRP

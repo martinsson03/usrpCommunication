@@ -54,7 +54,7 @@ if len > 0
         % Extract the relevant samples for processing
         samples = samples(offset:endIdx);
         % Save data
-        save('data/samples_wired1.mat', 'samples');
+        %save('data/samples_wireless1.mat', 'samples');
         samples = rxFilter(samples); % Filter with MF.
         
         disp(len);
@@ -64,7 +64,7 @@ if len > 0
         samples = samples/(mean(abs(samples)));
 
         % Fix phase offset
-        preamble_recovered = samples(1:14);
+        preamble_recovered = samples(1:13*2);
         phase_offset = phaseRecovery(preamble_recovered, preamble_symbols);
         correctedSignal = samples * exp(-1j * (phase_offset));
      
