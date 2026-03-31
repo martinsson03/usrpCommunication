@@ -53,6 +53,8 @@ if len > 0
         endIdx = offset+cfg.USRP.rx.totalDataLength-1;
         % Extract the relevant samples for processing
         samples = samples(offset:endIdx);
+        % Save data
+        save('data/samples_wired1.mat', 'samples');
         samples = rxFilter(samples); % Filter with MF.
         
         disp(len);
