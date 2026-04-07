@@ -56,12 +56,12 @@ if len > 0
         % Save data
         %save('data/samples_wireless1.mat', 'samples');
         samples = rxFilter(samples); % Filter with MF.
-        
-        eyediagram(samples, sps * 2);
+        samples = samples(delay+1:end-delay);
+        eyediagram(samples, sps);
 
         disp(len);
         % Downsample and remove delay
-        samples = samples(delay+1:sps:end-delay);
+        samples = samples(1:sps:end);
         % Normalize samples to have magnitude 1. 
         samples = samples/(mean(abs(samples)));
 
