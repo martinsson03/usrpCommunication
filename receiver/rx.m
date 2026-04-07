@@ -57,6 +57,8 @@ if len > 0
         %save('data/samples_wireless1.mat', 'samples');
         samples = rxFilter(samples); % Filter with MF.
         
+        eyediagram(samples, sps * 2);
+
         disp(len);
         % Downsample and remove delay
         samples = samples(delay+1:sps:end-delay);
@@ -68,7 +70,6 @@ if len > 0
         phase_offset = phaseRecovery(preamble_recovered, preamble_symbols);
         correctedSignal = samples * exp(-1j * (phase_offset));
      
-        figure
         scatterplot(correctedSignal);
         title('Constellation of received signal');
         
