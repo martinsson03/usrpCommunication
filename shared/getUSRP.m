@@ -21,7 +21,7 @@ function usrp = getUSRP(Mode, usrp)
 
 % If the connection was unsucessful
 if ~contains('Success', usrp.Status)
-    error(['Error connecting to the USRP: ' A.Status])
+    error(['Error connecting to the USRP: ' usrp.Status])
 
 % If the connection was sucessful
 else
