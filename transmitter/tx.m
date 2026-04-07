@@ -43,7 +43,7 @@ txSignal = txFilter(symbols);
 disp(length(txSignal))
 
 underrun = uint32(0);
-
+txSignal = [txSignal; txSignal; txSignal];
 while true
      underrun = txObj(txSignal);
      if underrun
