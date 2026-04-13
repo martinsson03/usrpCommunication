@@ -4,7 +4,7 @@ cfg = config();
 
 % Set parameters
 M = cfg.DATA.M;
-N = 32;%cfg.OFDM.N;
+N = cfg.OFDM.N;
 cyclic_prefix = cfg.OFDM.CP;
 
 % Get preamble bits
@@ -83,25 +83,27 @@ extracted_SC = channel_data(endIdxBarker:endIdxSC-1);
 extracted = channel_data(endIdxSC:endIdx);
 
 % CFO estimation
-r1 = extracted_SC(1:N);
-r2 = extracted_SC(N+1:2*N)
-P = sum(conj(r1) .* r2);
-cfo_est = angle(P) / (2*pi*N);
+cfo_est = cfo_estimation(extracted_SC, N);
 
 % Apply CFO correction on extracted
 n = (0:length(extracted)-1).';
-
+n_barker = (0:length(extracted_barker)-1).';
+extracted_barker = extracted_barker .* exp(-1j*2*pi*cfo_est*n_barker);
 extracted_corrected = extracted .* exp(-1j*2*pi*cfo_est*n);
 
 % Reshape to original matrix form and go back to frequency domain.
-extracted_matrix = reshape(extracted_corrected, N, []);
+extracted_matrix = reshape(extracted, N, []);
 fft_extracted = fft(extracted_matrix);
+
+extracted_matrix_corrected = reshape(extracted_corrected, N, []);
+fft_extracted_corrected = fft(extracted_matrix_corrected);
+
 fft_extracted_barker = fft(extracted_barker);
 
 % Phase recovery on each subcarrier
 H = channel_estimation(fft_extracted_barker, ofdmBarker);
 
-fft_extracted_fixed = fft_extracted./H;
+fft_extracted_fixed = fft_extracted_corrected./H;
 
 % Flatten 
 dataSymbols = fft_extracted(mask ~= 0, :);
