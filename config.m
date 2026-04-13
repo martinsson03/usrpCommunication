@@ -4,8 +4,11 @@ function cfg = config()
     cfg.DATA.length = 1000;
     cfg.DATA.preamble.value = [1 1 1 1 1 0 0 1 1 0 1 0 1 1 1 1 1 1 0 0 1 1 0 1 0 1 1 1 1 1 1 0 0 1 1 0 1 0 1 1 1 1 1 1 0 0 1 1 0 1 0 1];
     cfg.DATA.preamble.length = length(cfg.DATA.preamble.value);
+    % Mod for preamble
+    cfg.DATA.preamble.M = 2;
     %cfg.DATA.padding = 50;
     cfg.DATA.correlationThreshold = 1;
+    % Mod for data
     cfg.DATA.M = 4;
     % USRP configuration
     cfg.USRP.centerFrequency = 2.35e9;    
@@ -30,8 +33,8 @@ function cfg = config()
     cfg.USRP.rx.decimationFactor = 4;
     cfg.USRP.rx.samplesPerFrame = 15000;
     % Other
-    cfg.USRP.rx.totalDataLength = (cfg.DATA.length+cfg.DATA.preamble.length)/log2(cfg.DATA.M) * cfg.USRP.samplesPerSymbol + cfg.USRP.samplesPerSymbol*cfg.FILTER.span;
-    cfg.USRP.rx.preambleLength = cfg.DATA.preamble.length/log2(cfg.DATA.M)*cfg.USRP.samplesPerSymbol + cfg.USRP.samplesPerSymbol*cfg.FILTER.span;
+    cfg.USRP.rx.totalDataLength = (cfg.DATA.length / log2(cfg.DATA.M) + cfg.DATA.preamble.length / log2(cfg.DATA.preamble.M)) * cfg.USRP.samplesPerSymbol + cfg.USRP.samplesPerSymbol*cfg.FILTER.span;
+    cfg.USRP.rx.preambleLength = cfg.DATA.preamble.length/log2(cfg.DATA.preamble.M)*cfg.USRP.samplesPerSymbol + cfg.USRP.samplesPerSymbol*cfg.FILTER.span;
     cfg.USRP.rx.sampleRate = cfg.USRP.rx.masterClockRate / cfg.USRP.rx.decimationFactor;
 
     % OFDM settings

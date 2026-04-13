@@ -17,15 +17,20 @@ preamble_samples = txFilter(preamble_symbols);
 
 % Init receiver and usrp
 serial = "31D68FF"; % Serial number of rx USRP
-usrp = findsdru();  
-for i = 1:length(usrp)
-    if strcmp(usrp(i).SerialNum, serial)
+radios = findsdru();
+rx_obj = [];
+for i = 1:length(radios)
+    if strcmp(radios(i).SerialNum, serial)
         disp("found radio");
-        usrp = usrp(i);
+        rx_obj = radios(i);
         break;
     end
 end
-r = getUSRP("RX", usrp);
+if isempty(rx_obj)
+    error("RX usrp not found...");
+end
+
+r = getUSRP("RX", rx_obj);
 
 if cfg.USRP.rx.clockSource == "External"
     disp('Waiting for external clocksource alignment...');
@@ -63,7 +68,7 @@ if len > 0
         samples = samples/(mean(abs(samples)));
 
         % Fix phase offset
-        preamble_recovered = samples(1:13*2);
+        preamble_recovered = samples(1:cfg.DATA.preamble.length / log2(cfg.DATA.preamble.M));
         phase_offset = phaseRecovery(preamble_recovered, preamble_symbols);
         correctedSignal = samples * exp(-1j * (phase_offset));
      

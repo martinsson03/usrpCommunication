@@ -8,13 +8,17 @@
 clear;
 cfg = config();
 serial = "3431426"; % Serial number for tx USRP
-usrp_list = findsdru();
-
-for i = 1:length(usrp_list)
-    if usrp_list(i).SerialNum == serial
-        tx_obj = usrp_list(i); 
+radios = findsdru();
+tx_obj = [];
+for i = 1:length(radios)
+    if strcmp(radios(i).SerialNum, serial)
+        disp("found radio");
+        tx_obj = radios(i);
         break;
     end
+end
+if isempty(tx_obj)
+    error("RX usrp not found...");
 end
 
 txObj = getUSRP("TX", tx_obj); % Get sdrutransmitter object
@@ -39,7 +43,7 @@ preambleSamples = getPreambleSamples();
 dataBits = getBits(cfg.DATA.seed, cfg.DATA.length);
 dataSamples = symbolMapper(dataBits);
 
-symbols = [preambleSamples dataSamples];
+symbols = [preambleSamples; dataSamples;];
 txSignal = txFilter(symbols);
 
 disp(length(txSignal))
