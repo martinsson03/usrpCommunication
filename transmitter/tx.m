@@ -36,7 +36,7 @@ end
 disp("Starting to send data...");
 
 bitsToSend = getTransmissionData();
-save('bits.mat', 'bitsToSend')
+%save('bits.mat', 'bitsToSend')
 
 % Construct frame 
 preambleSamples = getPreambleSamples();

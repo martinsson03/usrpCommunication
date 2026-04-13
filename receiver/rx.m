@@ -71,14 +71,17 @@ if len > 0
         preamble_recovered = samples(1:cfg.DATA.preamble.length / log2(cfg.DATA.preamble.M));
         phase_offset = phaseRecovery(preamble_recovered, preamble_symbols);
         correctedSignal = samples * exp(-1j * (phase_offset));
+        
+        % Remove preamble
+        correctedSignal = correctedSignal(cfg.DATA.preamble.length /log2(cfg.DATA.preamble.M) + 1:end);
      
         scatterplot(correctedSignal);
         title('Constellation of received signal');
         
         [bits, constellation] = symbolDecision(correctedSignal);
         fprintf("Received bits %f\n", length(bits));
-        load('bits.mat');
-        c = sum(bitsToSend' ~= bits);
+        correctBits = getBits(cfg.DATA.seed, cfg.DATA.length);
+        c = sum(correctBits' ~= bits);
         fprintf("BER: %f\n", c/length(bits))
         EVM = sqrt(sum(abs(correctedSignal - constellation).^2)) / sum(abs(constellation).^2)*100;
         fprintf("EVM: %f\n", EVM);
