@@ -35,10 +35,12 @@ bitsToSend = getTransmissionData();
 save('bits.mat', 'bitsToSend')
 
 % Construct frame 
+preambleSamples = getPreambleSamples();
+dataBits = getBits(cfg.DATA.seed, cfg.DATA.length);
+dataSamples = symbolMapper(dataBits);
 
-symbols = symbolMapper(bitsToSend); 
+symbols = [preambleSamples dataSamples];
 txSignal = txFilter(symbols);
-% Add normalization here!
 
 disp(length(txSignal))
 

@@ -12,9 +12,7 @@ sps = cfg.USRP.samplesPerSymbol;
 span = cfg.FILTER.span;
 delay = sps*span;
 
-preamble = getPreambleBits();
-
-preamble_symbols = symbolMapper(preamble); 
+preamble_symbols = getPreambleSamples(); 
 preamble_samples = txFilter(preamble_symbols);
 
 % Init receiver and usrp
@@ -54,7 +52,6 @@ if len > 0
         % Extract the relevant samples for processing
         samples = samples(offset:endIdx);
         % Save data
-        %save('data/samples_wireless1.mat', 'samples');
         samples = rxFilter(samples); % Filter with MF.
         samples = samples(delay+1:end-delay);
         eyediagram(samples, sps);
