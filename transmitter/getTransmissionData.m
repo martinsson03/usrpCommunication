@@ -2,11 +2,9 @@
 % preamble. The data comming from this function is ready to be modulated.
 function data = getTransmissionData()
     cfg = config();
-    generatedBits = getBits(cfg.DATA.seed, cfg.DATA.length);
-    preamble = getPreambleBits();
-    
+    generatedBits = getBits(cfg.DATA.seed, cfg.DATA.length);    
     %padding = repmat(0, 1, cfg.DATA.padding);
 
     %data = [padding preamble generatedBits padding];
-    data = [preamble generatedBits];
+    data = generatedBits;
 end

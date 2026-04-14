@@ -6,11 +6,14 @@ span = cfg.FILTER.span;
 figure;
 
 % Get data
-data = getTransmissionData();
-fprintf("Length of data: %i\n", length(data));
+information = getTransmissionData();
+preamble = getPreambleSamples();
 
 % Generate data and map it to symbols
-txSymbols = symbolMapper(data);
+informationSymbols = symbolMapper(information);
+txSymbols = [preamble; informationSymbols]
+
+fprintf("Length of data: %i\n", length(information));
 
 % Plot I/Q samples diagram
 subplot(3, 3, 1);
@@ -27,7 +30,7 @@ plotConstellation(txFilteredSymbols);
 fprintf("Samples after tx filter: %i\n", length(txFilteredSymbols));
 title('After tx RCC');
 
-% Add zeros before and after data
+% Add zeros before and after data for symbol timing offset
 addon1 = zeros(100, 1);
 addon2 = zeros(300, 1);
 txFilteredSymbols = [addon1; txFilteredSymbols; addon2];
@@ -49,9 +52,7 @@ title('After gain control');
 
 % Find STO %
 % Get preamble
-preamble = getPreambleBits();
-preamble_symbols = symbolMapper(preamble);
-preamble_filtered = txFilter(preamble_symbols);
+preamble_filtered = txFilter(preamble);
 
 % Calculate offset
 offset = timingRecovery(rxGainControlled, preamble_filtered);
@@ -70,8 +71,11 @@ delay = sps*span;
 % downsample
 filteredSymbols = filteredSymbols(delay+1:end-delay);%timingRecovery(filteredSymbols);
 rxTimeRecovered = filteredSymbols(1:sps:end);
-preamble_recovered = rxTimeRecovered(1:14);
-phase_offset = phaseRecovery(preamble_recovered, preamble_symbols);
+preamble_recovered = rxTimeRecovered(1:13);
+
+% Remove preamble
+rxTimeRecovered = rxTimeRecovered(14:end);
+phase_offset = phaseRecovery(preamble_recovered, preamble);
 correctedSignal = rxTimeRecovered * exp(-1j * (phase_offset));
 
 subplot(3, 3, 5);
@@ -98,21 +102,21 @@ if plotEyeDiagrams
 end
 
 % Demodulate and register bits
-[bits, constellation] = symbolDecision(correctedSignal);
+bits = symbolDecision(correctedSignal);
 
 receiver = dataReceiver();
 receiver.register(bits);
 fprintf("Received %i bits.\n", length(bits));
 
 % Compute BER
-N = min(length(data), length(bits));
-error_bits = sum(data' ~= bits); 
+N = min(length(information), length(bits));
+error_bits = sum(information' ~= bits); 
 BER =  error_bits / N;
 
 fprintf("BER: %f\n", BER);
 % Compute EVM: 
-EVM = sqrt(sum(abs(correctedSignal - constellation).^2)) / sum(abs(constellation).^2)*100;
-fprintf("EVM: %f\n", EVM);
+EVM = rms(correctedSignal - informationSymbols) / rms(informationSymbols)*100;
+fprintf("EVM: %f%%\n", EVM); 
 
 figure
 scatterplot(rxTimeRecovered)

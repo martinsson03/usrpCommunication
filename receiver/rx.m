@@ -10,12 +10,16 @@ clear;
 cfg = config();
 sps = cfg.USRP.samplesPerSymbol;
 span = cfg.FILTER.span;
-delay = sps*span;
+delay = cfg.FILTER.delay;
 
-preamble = getPreambleBits();
+load('bits.mat'); % Load transmitted bits
+load('symbols.mat'); % Load transmitted constellation
 
-preamble_symbols = symbolMapper(preamble); 
-preamble_samples = txFilter(preamble_symbols);
+retransmissions = 5; % Set retransmission
+
+preamble = getPreambleSamples();
+
+preambleFiltered = txFilter(preamble);
 
 % Init receiver and usrp
 serial = "31D68FF"; % Serial number of rx USRP
@@ -38,50 +42,57 @@ if cfg.USRP.rx.clockSource == "External"
     end
 end
 
-[samples, len, overflow] = r();
-if overflow
-    warning('Overflow occurred!');
-end
-
-    % If received valid samples
-if len > 0
-        disp("Data received")
-        % Flow for processing samples
-        % Get timing offset and extract information symbols
-        offset = timingRecovery(samples, preamble_samples);
-        % Get end of data frame
-        endIdx = offset+cfg.USRP.rx.totalDataLength-1;
-        % Extract the relevant samples for processing
-        samples = samples(offset:endIdx);
-        % Save data
-        %save('data/samples_wireless1.mat', 'samples');
-        samples = rxFilter(samples); % Filter with MF.
-        samples = samples(delay+1:end-delay);
-        eyediagram(samples, sps);
-
-        disp(len);
-        % Downsample and remove delay
-        samples = samples(1:sps:end);
-        % Normalize samples to have magnitude 1. 
-        samples = samples/(mean(abs(samples)));
-
-        % Fix phase offset
-        preamble_recovered = samples(1:13*2);
-        phase_offset = phaseRecovery(preamble_recovered, preamble_symbols);
-        correctedSignal = samples * exp(-1j * (phase_offset));
-     
-        scatterplot(correctedSignal);
-        title('Constellation of received signal');
+for i=1:retransmissions
+    received = false;
+    while ~received
+        [samples, len, overflow] = r();
+        if overflow
+            warning('Overflow occurred!');
+        end
         
-        [bits, constellation] = symbolDecision(correctedSignal);
-        fprintf("Received bits %f\n", length(bits));
-        load('bits.mat');
-        c = sum(bitsToSend' ~= bits);
-        fprintf("BER: %f\n", c/length(bits))
-        EVM = sqrt(sum(abs(correctedSignal - constellation).^2)) / sum(abs(constellation).^2)*100;
-        fprintf("EVM: %f\n", EVM);
-        %receiver.register(bits);
-        release(r)
-else
-        disp("No samples received");
+        % If received valid samples
+        if len > 0
+                disp("Data received");
+                % Flow for processing samples
+                % Get timing offset and extract information symbols
+                offset = timingRecovery(samples, preambleFiltered); % Estimate STO
+    
+                endIdx = offset+cfg.USRP.rx.totalDataLength-1; % Get end of data frame
+                if endIdx <= length(samples)
+                    received = true;
+                    % Extract the relevant samples for processing
+                    samples = samples(offset:endIdx);
+                    % Save data
+                    %save('data/samples_wireless1.mat', 'samples');
+                    samples = rxFilter(samples); % Filter with MF.
+                    samples = samples(delay+1:end-delay);
+                    eyediagram(samples, sps);
+            
+                    disp(len);
+                    % Downsample and remove delay
+                    samples = samples(1:sps:end);
+                    % Normalize samples to have magnitude 1. 
+                    samples = samples/(mean(abs(samples)));
+            
+                    % Fix phase offset
+                    preamble_recovered = samples(1:13*2); % Extract received preamble
+                    phase_offset = phaseRecovery(preamble_recovered, preamble_symbols);
+                    correctedSignal = samples * exp(-1j * (phase_offset));
+                 
+                    scatterplot(correctedSignal);
+                    title('Constellation of received signal');
+                    
+                    bits = symbolDecision(correctedSignal);
+                    fprintf("Received bits %f\n", length(bits));
+                    c = sum(information' ~= bits);
+                    fprintf("BER: %f\n", c/length(bits))
+                    EVM = rms(correctedSignal-informationSymbols) / rms(informationSymbols)*100;
+                    fprintf("EVM: %f\n", EVM);
+                end
+                %receiver.register(bits);
+        else
+            disp("No samples received");
+        end
+    end
 end
+release(r)

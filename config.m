@@ -1,8 +1,8 @@
 function cfg = config()
     % DATA settings
     cfg.DATA.seed = 0x12345;
-    cfg.DATA.length = 1000;
-    cfg.DATA.preamble.value = [1 1 1 1 1 0 0 1 1 0 1 0 1 1 1 1 1 1 0 0 1 1 0 1 0 1 1 1 1 1 1 0 0 1 1 0 1 0 1 1 1 1 1 1 0 0 1 1 0 1 0 1];
+    cfg.DATA.length = 10000;
+    cfg.DATA.preamble.value = [1 1 1 1 1 0 0 1 1 0 1 0 1];
     cfg.DATA.preamble.length = length(cfg.DATA.preamble.value);
     %cfg.DATA.padding = 50;
     cfg.DATA.correlationThreshold = 1;
@@ -14,6 +14,7 @@ function cfg = config()
     % Filter config
     cfg.FILTER.rolloff = 0.35; 
     cfg.FILTER.span = 10;
+    cfg.FILTER.delay = cfg.FILTER.span*cfg.USRP.samplesPerSymbol;
     
     % TX config
     cfg.USRP.tx.clockSource = 'Internal';
@@ -28,10 +29,10 @@ function cfg = config()
     cfg.USRP.rx.gain = 54;
     cfg.USRP.rx.masterClockRate = 32e6;
     cfg.USRP.rx.decimationFactor = 4;
-    cfg.USRP.rx.samplesPerFrame = 15000;
+    cfg.USRP.rx.totalDataLength = (cfg.DATA.preamble.length+cfg.DATA.length/log2(cfg.DATA.M)) * cfg.USRP.samplesPerSymbol + cfg.USRP.samplesPerSymbol*cfg.FILTER.span;
+    cfg.USRP.rx.samplesPerFrame = 2*cfg.USRP.rx.totalDataLength; % Set samplesPerFrame to 2 times the transmitted data
     % Other
-    cfg.USRP.rx.totalDataLength = (cfg.DATA.length+cfg.DATA.preamble.length)/log2(cfg.DATA.M) * cfg.USRP.samplesPerSymbol + cfg.USRP.samplesPerSymbol*cfg.FILTER.span;
-    cfg.USRP.rx.preambleLength = cfg.DATA.preamble.length/log2(cfg.DATA.M)*cfg.USRP.samplesPerSymbol + cfg.USRP.samplesPerSymbol*cfg.FILTER.span;
+    cfg.USRP.rx.preambleLength = cfg.DATA.preamble.length*cfg.USRP.samplesPerSymbol + cfg.USRP.samplesPerSymbol*cfg.FILTER.span;
     cfg.USRP.rx.sampleRate = cfg.USRP.rx.masterClockRate / cfg.USRP.rx.decimationFactor;
 
     % OFDM settings
@@ -40,8 +41,7 @@ function cfg = config()
     % Simulation settings
     cfg.SIMULATION.timeingOffset = 0;
     cfg.SIMULATION.frequencyOffset = 0;
-    cfg.SIMULATION.phaseOffset = pi/12;
-    cfg.SIMULATION.snr = 15;
-
+    cfg.SIMULATION.phaseOffset = pi/8;
+    cfg.SIMULATION.snr = 20;
 end
 

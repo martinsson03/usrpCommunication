@@ -1,4 +1,5 @@
 function samples = getPreambleSamples()
     bits = getPreambleBits();
-    samples = symbolMapper(bits);
+    bits = bits(:);
+    samples = pskmod(bits, 2, 'InputType','bit');
 end

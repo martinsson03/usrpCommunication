@@ -27,18 +27,21 @@ if cfg.USRP.tx.clockSource == "External"
         end
     end
 end
-
-% 
+% Initialize preamble and generate information symbols
 disp("Starting to send data...");
 
-bitsToSend = getTransmissionData();
-save('bits.mat', 'bitsToSend')
+information = getTransmissionData();
+save('bits.mat', 'information'); % Save bits for BER calc in receiver
+informationSymbols = symbolMapper(information); 
+save('symbols.mat', 'informationSymbols'); % Save symbols for EVM calc in receiver
 
-% Construct frame 
+preamble = getPreambleSamples();
 
-symbols = symbolMapper(bitsToSend); 
-txSignal = txFilter(symbols);
-% Add normalization here!
+% Construct frame
+txSymbols = [preamble; informationSymbols];
+
+% Pulse shaping 
+txSignal = txFilter(txSymbols);
 
 disp(length(txSignal))
 

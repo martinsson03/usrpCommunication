@@ -1,4 +1,4 @@
-clear all;
+clear;
 
 cfg = config();
 
@@ -14,17 +14,13 @@ barker_bits = getPreambleBits();
 barker_symbols = pskmod(barker_bits, 2, 'InputType','bit'); % Modulate barker with BSPK!
 active_carriers = size(barker_symbols, 1); % Get active subcarriers
 
-% Get CFO preamble bits
-X = zeros(N,1);
-
-% Use only EVEN N (classic Schmidl & Cox design)
-X(2:2:end) = pskmod(randi([0 1], N/2, 1), 2);
-
+% Use only EVEN N
+X = pskmod(randi([0 1], N, 1), 2);
+%load('sc.mat');
 % Time-domain OFDM symbol
-ifftCFO = ifft(X, N);
 
 % Schmidl & Cox structure: repetition in time
-ifftSC = [ifftCFO; ifftCFO];
+ifftSC = [ifft(X); ifft(X)];
 
 % Set amount of symbols and generate information bits
 upper = floor(active_carriers/2);
@@ -45,7 +41,7 @@ ofdmBarker = zeros(N, 1)
 ofdmBarker(mask ~= 0) = barker_symbols % Set symbols in active carriers
 
 % Generate data bits
-n = active_carriers*20;
+n = active_carriers*80;
 n_ofdm_symbols = n/N;
 cp = round(cyclic_prefix*n_ofdm_symbols);
 
@@ -56,7 +52,7 @@ symbols = symbolMapper(ofdm_bits);
 symbols = reshape(symbols, active_carriers, []);
 ofdmSymbols = zeros(active_carriers, n/active_carriers);
 ofdmSymbols(mask ~= 0, :) = symbols;
-
+ 
 
 % IFFT
 ifftData = ifft(ofdmSymbols);
@@ -84,12 +80,23 @@ extracted = channel_data(endIdxSC:endIdx);
 
 % CFO estimation
 cfo_est = cfo_estimation(extracted_SC, N);
-
-% Apply CFO correction on extracted
-n = (0:length(extracted)-1).';
+r1 = extracted_SC(1:N)
+r2 = extracted_SC(N+1:2*N)
+P = conj(r1).*r2;
+plot(angle(P))
+title('Phase difference between halves')% Apply CFO correction on extracted
 n_barker = (0:length(extracted_barker)-1).';
-extracted_barker = extracted_barker .* exp(-1j*2*pi*cfo_est*n_barker);
-extracted_corrected = extracted .* exp(-1j*2*pi*cfo_est*n);
+extracted_barker_corrected = extracted_barker .* exp(-1j*2*pi*cfo_est*n_barker);
+n_sc = (0:length(extracted_SC)-1).';
+extracted_SC_corrected = extracted_SC.*exp(-1j*2*pi*cfo_est*n_sc);
+
+% Fine tune CFO with ML
+ml_est = ml_estimation(extracted_SC_corrected, ifftSC(:), N);
+
+est_tot = cfo_est;
+
+n = (0:length(extracted)-1).';
+extracted_corrected = extracted.*exp(-1j*2*pi*est_tot*n);
 
 % Reshape to original matrix form and go back to frequency domain.
 extracted_matrix = reshape(extracted, N, []);
@@ -100,13 +107,18 @@ fft_extracted_corrected = fft(extracted_matrix_corrected);
 
 fft_extracted_barker = fft(extracted_barker);
 
+barkerSymbols = fft_extracted_barker(mask ~= 0);
+scatterplot(barkerSymbols)
 % Phase recovery on each subcarrier
 H = channel_estimation(fft_extracted_barker, ofdmBarker);
-
 fft_extracted_fixed = fft_extracted_corrected./H;
 
+pureDataSymbols = fft_extracted(mask ~= 0, :);
+pureDataSymbols = pureDataSymbols(:);
+scatterplot(pureDataSymbols);
+title('No correction')
 % Flatten 
-dataSymbols = fft_extracted(mask ~= 0, :);
+dataSymbols = fft_extracted_corrected(mask ~= 0, :);
 dataSymbols = dataSymbols(:); % Flatten matrix
 
 dataSymbols_fixed = fft_extracted_fixed(mask ~= 0, :);
@@ -119,6 +131,8 @@ c = sum(estimated_bits ~= ofdm_bits);
 fprintf("BER: %f\nEVM: %f%%\n", c/length(ofdm_bits), evm);
 
 scatterplot(dataSymbols);
-scatterplot(dataSymbols_fixed)
+title('CFO estimation')
+scatterplot(dataSymbols_fixed);
+title('CFO and channel estimation')
 
 % Send each ofdm symbol separetly?
