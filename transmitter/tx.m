@@ -17,7 +17,7 @@ for i = 1:length(usrp_list)
     end
 end
 
-txObj = getUSRP("TX", tx_obj); % Get sdrutransmitter object
+txObj = getUSRP("TX", tx_obj) % Get sdrutransmitter object
 
 if cfg.USRP.tx.clockSource == "External"
     disp('Waiting for external clocksource alignment...');
@@ -31,9 +31,9 @@ end
 disp("Starting to send data...");
 
 information = getTransmissionData();
-save('bits.mat', 'information'); % Save bits for BER calc in receiver
+save('../bits.mat', 'information'); % Save bits for BER calc in receiver
 informationSymbols = symbolMapper(information); 
-save('symbols.mat', 'informationSymbols'); % Save symbols for EVM calc in receiver
+save('../symbols.mat', 'informationSymbols'); % Save symbols for EVM calc in receiver
 
 preamble = getPreambleSamples();
 
@@ -46,7 +46,7 @@ txSignal = txFilter(txSymbols);
 disp(length(txSignal))
 
 underrun = uint32(0);
-txSignal = [txSignal; txSignal; txSignal];
+%txSignal = [txSignal; txSignal; txSignal];
 while true
      underrun = txObj(txSignal);
      if underrun

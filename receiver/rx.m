@@ -6,6 +6,7 @@
 %     product: B205mini
 %     type: b200
 
+
 clear;
 cfg = config();
 sps = cfg.USRP.samplesPerSymbol;
@@ -15,8 +16,8 @@ delay = cfg.FILTER.delay;
 load('bits.mat'); % Load transmitted bits
 load('symbols.mat'); % Load transmitted constellation
 
-retransmissions = 5; % Set retransmission
-
+retransmissions = 1; % Set retransmission
+enableScatterPlot = true;
 preamble = getPreambleSamples();
 
 preambleFiltered = txFilter(preamble);
@@ -66,7 +67,7 @@ for i=1:retransmissions
                     %save('data/samples_wireless1.mat', 'samples');
                     samples = rxFilter(samples); % Filter with MF.
                     samples = samples(delay+1:end-delay);
-                    eyediagram(samples, sps);
+                    %eyediagram(samples, sps);
             
                     disp(len);
                     % Downsample and remove delay
@@ -75,19 +76,20 @@ for i=1:retransmissions
                     samples = samples/(mean(abs(samples)));
             
                     % Fix phase offset
-                    preamble_recovered = samples(1:13*2); % Extract received preamble
-                    phase_offset = phaseRecovery(preamble_recovered, preamble_symbols);
-                    correctedSignal = samples * exp(-1j * (phase_offset));
-                 
-                    scatterplot(correctedSignal);
-                    title('Constellation of received signal');
+                    preamble_recovered = samples(1:length(preamble)); % Extract received preamble
+                    phase_offset = phaseRecovery(preamble_recovered, preamble);
+                    correctedSignal = samples(length(preamble)+1:end) * exp(-1j * (phase_offset));
+                    if enableScatterPlot
+                        scatterplot(correctedSignal);
+                        title('Constellation of received signal');
+                    end
                     
                     bits = symbolDecision(correctedSignal);
                     fprintf("Received bits %f\n", length(bits));
                     c = sum(information' ~= bits);
                     fprintf("BER: %f\n", c/length(bits))
                     EVM = rms(correctedSignal-informationSymbols) / rms(informationSymbols)*100;
-                    fprintf("EVM: %f\n", EVM);
+                    fprintf("EVM: %f%%\n", EVM);
                 end
                 %receiver.register(bits);
         else

@@ -1,8 +1,12 @@
 function cfg = config()
     % DATA settings
     cfg.DATA.seed = 0x12345;
-    cfg.DATA.length = 10000;
-    cfg.DATA.preamble.value = [1 1 1 1 1 0 0 1 1 0 1 0 1];
+    cfg.DATA.length = 15000;
+    barker5 = [1 1 1 0 1];
+    barker7 = [1 1 1 0 0 1 0];
+    barker11 = [1 1 1 0 0 0 1 0 0 1 0];
+    barker13 = [1 1 1 1 1 0 0 1 1 0 1 0 1];
+    cfg.DATA.preamble.value = barker13;
     cfg.DATA.preamble.length = length(cfg.DATA.preamble.value);
     %cfg.DATA.padding = 50;
     cfg.DATA.correlationThreshold = 1;
@@ -12,25 +16,25 @@ function cfg = config()
     cfg.USRP.transportationDataType = 'int16';
     cfg.USRP.samplesPerSymbol = 4;
     % Filter config
-    cfg.FILTER.rolloff = 0.35; 
+    cfg.FILTER.rolloff = 0.4; 
     cfg.FILTER.span = 10;
     cfg.FILTER.delay = cfg.FILTER.span*cfg.USRP.samplesPerSymbol;
     
     % TX config
-    cfg.USRP.tx.clockSource = 'Internal';
+    cfg.USRP.tx.clockSource = 'External';
     cfg.USRP.tx.PPSSource = 'Internal';
-    cfg.USRP.tx.interpolationFactor = 4;
-    cfg.USRP.tx.gain = 55; 
+    cfg.USRP.tx.interpolationFactor = 2;
+    cfg.USRP.tx.gain = 46; 
     cfg.USRP.tx.masterClockRate = 32e6;
 
     % RX config
-    cfg.USRP.rx.clockSource = 'Internal';
+    cfg.USRP.rx.clockSource = 'External';
     cfg.USRP.rx.PPSSource = 'Internal';
-    cfg.USRP.rx.gain = 54;
+    cfg.USRP.rx.gain = 52;
     cfg.USRP.rx.masterClockRate = 32e6;
-    cfg.USRP.rx.decimationFactor = 4;
+    cfg.USRP.rx.decimationFactor = 2;
     cfg.USRP.rx.totalDataLength = (cfg.DATA.preamble.length+cfg.DATA.length/log2(cfg.DATA.M)) * cfg.USRP.samplesPerSymbol + cfg.USRP.samplesPerSymbol*cfg.FILTER.span;
-    cfg.USRP.rx.samplesPerFrame = 2*cfg.USRP.rx.totalDataLength; % Set samplesPerFrame to 2 times the transmitted data
+    cfg.USRP.rx.samplesPerFrame = 3*cfg.USRP.rx.totalDataLength; % Set samplesPerFrame to 2 times the transmitted data
     % Other
     cfg.USRP.rx.preambleLength = cfg.DATA.preamble.length*cfg.USRP.samplesPerSymbol + cfg.USRP.samplesPerSymbol*cfg.FILTER.span;
     cfg.USRP.rx.sampleRate = cfg.USRP.rx.masterClockRate / cfg.USRP.rx.decimationFactor;
