@@ -4,8 +4,8 @@ cfg = config();
 
 % Set parameters
 M = cfg.DATA.M;
-N = cfg.OFDM.N;
-cyclic_prefix = cfg.OFDM.CP;
+N = 64;
+cyclic_prefix = 1/8;
 
 % Get preamble bits
 barker_bits = getPreambleBits();
@@ -32,7 +32,7 @@ if mod(active_carriers, 2) ~= 0
 end
 zeros_end = zeros(1, N/2 - upper); % Pad with zeros at end
 zeros_start = zeros(1, N/2 + lower); % Pad with zeros at start
-mask = [zeros_start lower:-1 1:upper zeros_end]
+mask = [zeros_start lower:-1 1:upper zeros_end];
 mask = fftshift(mask) % Shift indices such that positive indexes come first. 
 fprintf("Upper: %d\nLower: %d\nIndices fft: %d\n", upper, lower, length(mask));
 

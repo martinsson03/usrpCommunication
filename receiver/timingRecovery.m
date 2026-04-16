@@ -1,4 +1,4 @@
-function timing_offset = timingRecovery(symbols, preamble_symbols)
+function [correlation, timing_offset] = timingRecovery(symbols, preamble_symbols)
    
     % Here is the old timing recovery code (Gardner)
     % persistent cfg;
@@ -19,7 +19,8 @@ function timing_offset = timingRecovery(symbols, preamble_symbols)
 
     % Preamble sync starts here
     [r, lags] = xcorr(symbols, preamble_symbols);
-    [~, idx] = max(r);
+    %stem(lags, abs(r));
+    [correlation, idx] = max(abs(r));
     lag = lags(idx);
 
     timing_offset = lag+1;

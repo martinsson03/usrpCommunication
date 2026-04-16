@@ -3,16 +3,23 @@ cfg = config();
 
 sps = cfg.USRP.samplesPerSymbol;
 span = cfg.FILTER.span;
+delay = cfg.FILTER.delay;
 figure;
 
-% Get data
+% Get data and barker
 information = getTransmissionData();
-preamble = getPreambleSamples();
+barker = getPreambleSamples();
+
+% Zadoff chu
+u = 129;
+N = 839;
+n = 0:N-1;
+zc = getZCsymbols();
+
 
 % Generate data and map it to symbols
 informationSymbols = symbolMapper(information);
-txSymbols = [preamble; informationSymbols]
-
+txSymbols = [barker; zc; informationSymbols]
 fprintf("Length of data: %i\n", length(information));
 
 % Plot I/Q samples diagram
@@ -50,13 +57,13 @@ plotConstellation(rxGainControlled);
 fprintf("Samples after gain control: %i\n", length(rxGainControlled));
 title('After gain control');
 
-% Find STO %
-% Get preamble
-preamble_filtered = txFilter(preamble);
+% Find STO 
+% Get barker
+barker_filtered = txFilter(barker);
 
 % Calculate offset
-offset = timingRecovery(rxGainControlled, preamble_filtered);
-endIdx = offset+cfg.USRP.rx.totalDataLength-1;
+[correlation, offset] = timingRecovery(rxGainControlled, barker_filtered);
+endIdx = offset+cfg.USRP.rx.totalDataLength+length(zc)*sps-1;
 extracted_symbols = rxGainControlled(offset:endIdx);
 
 % RX filter
@@ -67,20 +74,37 @@ fprintf("Samples after rx filter: %i\n", length(filteredSymbols));
 title('After RX filtering');
 
 % Time recovery
-delay = sps*span;
-% downsample
-filteredSymbols = filteredSymbols(delay+1:end-delay);%timingRecovery(filteredSymbols);
+% Remove tails
+filteredSymbols = filteredSymbols(delay+1:end-delay);
+
+% Downsample
 rxTimeRecovered = filteredSymbols(1:sps:end);
-preamble_recovered = rxTimeRecovered(1:13);
+
+% Extract zc preamble
+start_zc = length(barker)+1;
+end_zc = start_zc+length(zc)-1;
+received_zc = rxTimeRecovered(start_zc:end_zc);
+received_zc = received_zc(:);
+ph = unwrap(angle(received_zc .* conj(zc)));
+p = polyfit(n, ph, 1);
+cfo_est = p(1) / (2*pi);
+
+N = length(rxTimeRecovered);
+n = (0:N-1).';
+rxTimeRecovered = rxTimeRecovered(:);
+cfo_fixed = rxTimeRecovered .* exp(-1j*2*pi*cfo_est*n);
+
+preamble_recovered = cfo_fixed(1:length(barker));
 
 % Remove preamble
-rxTimeRecovered = rxTimeRecovered(14:end);
-phase_offset = phaseRecovery(preamble_recovered, preamble);
-correctedSignal = rxTimeRecovered * exp(-1j * (phase_offset));
+cfo_fixed = cfo_fixed(length(barker)+length(zc)+1:end);
+rxTimeRecovered = rxTimeRecovered(length(barker)+length(zc)+1:end);
+phase_offset = phaseRecovery(preamble_recovered, barker);
+correctedSignal = cfo_fixed * exp(-1j * (phase_offset));
 
 subplot(3, 3, 5);
-plotConstellation(rxTimeRecovered);
-fprintf("Samples after time recovery: %i\n", length(rxTimeRecovered));
+plotConstellation(cfo_fixed);
+fprintf("Samples after time recovery: %i\n", length(cfo_fixed));
 title('After timing recovery');
 
 % Carrier recovery samples

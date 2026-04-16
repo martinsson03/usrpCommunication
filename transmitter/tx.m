@@ -35,10 +35,13 @@ save('../bits.mat', 'information'); % Save bits for BER calc in receiver
 informationSymbols = symbolMapper(information); 
 save('../symbols.mat', 'informationSymbols'); % Save symbols for EVM calc in receiver
 
-preamble = getPreambleSamples();
+barker = getPreambleSamples(); % barker
+u = 129;
+N = 839;
+zc = getZCsymbols(N, u); % Zadoff-chu
 
 % Construct frame
-txSymbols = [preamble; informationSymbols];
+txSymbols = [barker; zc; informationSymbols];
 
 % Pulse shaping 
 txSignal = txFilter(txSymbols);

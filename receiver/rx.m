@@ -18,9 +18,13 @@ load('symbols.mat'); % Load transmitted constellation
 
 retransmissions = 1; % Set retransmission
 enableScatterPlot = true;
-preamble = getPreambleSamples();
 
-preambleFiltered = txFilter(preamble);
+% Barker
+barker = getPreambleSamples();
+barkerFiltered = txFilter(barker);
+
+% Zadoff chu
+zc = getZCsymbols();
 
 % Init receiver and usrp
 serial = "31D68FF"; % Serial number of rx USRP
@@ -56,9 +60,9 @@ for i=1:retransmissions
                 disp("Data received");
                 % Flow for processing samples
                 % Get timing offset and extract information symbols
-                offset = timingRecovery(samples, preambleFiltered); % Estimate STO
+                [max_corr, offset] = timingRecovery(samples, barkerFiltered); % Estimate STO
     
-                endIdx = offset+cfg.USRP.rx.totalDataLength-1; % Get end of data frame
+                endIdx = offset+cfg.USRP.rx.totalDataLength+length(zc)*sps-1; % Get end of data frame
                 if endIdx <= length(samples)
                     received = true;
                     % Extract the relevant samples for processing
@@ -74,11 +78,26 @@ for i=1:retransmissions
                     samples = samples(1:sps:end);
                     % Normalize samples to have magnitude 1. 
                     samples = samples/(mean(abs(samples)));
-            
+                    
+                    % CFO estimation
+                    % Extract zc preamble
+                    start_zc = length(barker)+1;
+                    end_zc = start_zc+length(zc)-1;
+                    received_zc = samples(start_zc:end_zc);
+                    received_zc = received_zc(:);
+                    % Estimate CFO
+                    cfo = cfo_est(zc, received_zc);
+                     
+                    % Apply CFO recovery
+                    N_samples = length(samples);
+                    n_samples = (0:N_samples-1).';
+                    samples = samples(:);
+                    cfo_fixed = samples .* exp(-1j*2*pi*cfo*n_samples);
+
                     % Fix phase offset
-                    preamble_recovered = samples(1:length(preamble)); % Extract received preamble
-                    phase_offset = phaseRecovery(preamble_recovered, preamble);
-                    correctedSignal = samples(length(preamble)+1:end) * exp(-1j * (phase_offset));
+                    barker_recovered = cfo_fixed(1:length(barker)); % Extract received preamble
+                    phase_offset = phaseRecovery(barker_recovered, barker);
+                    correctedSignal = cfo_fixed(length(barker)+length(zc)+1:end) * exp(-1j * (phase_offset));
                     if enableScatterPlot
                         scatterplot(correctedSignal);
                         title('Constellation of received signal');
