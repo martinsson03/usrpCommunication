@@ -38,21 +38,21 @@ The system follows a standard transmitter → channel → receiver model. All si
 ```mermaid
 flowchart LR
     subgraph TX["Transmitter (transmitter/tx.m)"]
-        A[Random payload bits] --> B[QPSK mapper<br/>Gray, π/4]
-        P1[Barker-13<br/>BPSK] --> F
-        P2[Zadoff-Chu<br/>N=839, u=129] --> F
-        B --> F[Frame<br/>sync | CFO | payload]
-        F --> G[Upsample ×4 +<br/>RRC pulse shaping]
-        G --> U1[USRP TX<br/>2.35 GHz]
+        A["Random payload bits"] --> B["QPSK mapper<br/>Gray, π/4"]
+        P1["Barker-13<br/>BPSK"] --> F
+        P2["Zadoff-Chu<br/>N=839, u=129"] --> F
+        B --> F["Frame<br/>sync / CFO / payload"]
+        F --> G["Upsample ×4 +<br/>RRC pulse shaping"]
+        G --> U1["USRP TX<br/>2.35 GHz"]
     end
     U1 -. air / cable .-> U2
     subgraph RX["Receiver (receiver/rx.m)"]
-        U2[USRP RX] --> H[Frame sync<br/>xcorr with Barker]
-        H --> I[RRC matched filter<br/>+ downsample]
-        I --> J[CFO estimation<br/>on Zadoff-Chu]
-        J --> K[Phase correction<br/>on Barker]
-        K --> L[QPSK decision]
-        L --> M[BER / EVM]
+        U2["USRP RX"] --> H["Frame sync<br/>xcorr with Barker"]
+        H --> I["RRC matched filter<br/>+ downsample"]
+        I --> J["CFO estimation<br/>on Zadoff-Chu"]
+        J --> K["Phase correction<br/>on Barker"]
+        K --> L["QPSK decision"]
+        L --> M["BER / EVM"]
     end
 ```
 
